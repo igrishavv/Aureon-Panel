@@ -25,8 +25,8 @@ const tabDefinitions: { id: AdminTab; label: string; permission: Permission; ico
 
 const permissionDescriptions: Record<Permission, string> = {
   "admin.access": "Open the dedicated administration workspace.",
-  "nodes.manage": "View and operate virtualization nodes.",
-  "servers.manage": "Manage all VPS and Minecraft servers.",
+  "nodes.manage": "View and operate Minecraft hosting nodes.",
+  "servers.manage": "Manage Minecraft Java, modded and proxy servers.",
   "users.manage": "Create accounts and change user permissions.",
   "billing.manage": "View invoices and manage billing records.",
   "tickets.manage": "Assign, update and resolve support tickets.",
