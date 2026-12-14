@@ -4,8 +4,8 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, Copy, CreditCard, Cpu, Database, Download,
   Eye, EyeOff, Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
-  Gamepad2, Layers3, LayoutDashboard, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
-  Play, Plus, Power, RefreshCw, Search, Server, Settings2, ShieldCheck, Sparkles,
+  Gamepad2, Layers3, LayoutDashboard, LifeBuoy, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
+  Play, Plus, Power, RefreshCw, Search, Server, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
 } from "lucide-react";
 import { initialInstances, nodes, tickets, type Instance, type InstanceStatus } from "./data";
