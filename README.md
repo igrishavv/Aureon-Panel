@@ -1,15 +1,20 @@
 # Aureone Panel
 
-A modern VPS hosting control-panel frontend for the Aureone Cloud platform.
+A unified Minecraft game-server and VPS hosting control panel for Aureone Cloud.
 
-> **Project status:** UI foundation / interactive prototype. The dashboard currently uses local sample data. It does not yet provision, power-cycle, resize, bill, or network real VPS instances. Those actions will be connected to a secure backend and virtualization-node agent in later phases.
+> **Project status:** UI prototype. The login, dashboard, Minecraft, VPS, billing, affiliate and infrastructure screens use sample data. Authentication, provisioning, console, player actions, payments, files, backups and node operations are not live until the backend and node agents are implemented.
 
 ## Product direction
 
-Aureone Panel is designed as a customer and operator control plane for a VPS hosting provider. It is not limited to game servers.
+Aureone Panel is designed as a unified customer and operator control plane for Minecraft hosting and VPS infrastructure.
 
-### First UI pass
+### Current UI screens
 
+- Reference-aligned purple Aureone emblem and dark login screen with preview-mode sign-in
+- Combined dashboard with Minecraft and VPS service summary
+- Hosting navigation for Minecraft, VPS and game-server templates
+- Billing wallet, renewal, plan and invoice tabs
+- Affiliate referral overview
 - Responsive dark dashboard with a collapsible navigation rail
 - Overview cards for instances, resource usage, invoices, and node health
 - Searchable VPS inventory with status filters
