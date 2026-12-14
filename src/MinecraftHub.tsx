@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, ArrowUpRight, Check, ChevronRight, Circle, Clock3, Code2, Copy,
+  Archive, ArrowUpRight, Check, ChevronLeft, Circle, Clock3, Code2,
   Cpu, Ellipsis, FileCode2, FileText, Gamepad2, HardDrive, MemoryStick,
   Play, Plus, Power, RefreshCw, Search, Settings2, Shield, Sparkles,
   TerminalSquare, Users, Wifi, X
@@ -60,10 +60,6 @@ function Status({ value }: { value: string }) {
 
 function Bar({ value, kind = "purple" }: { value: number; kind?: string }) {
   return <div className={"mc-bar " + kind}><span style={{ width: Math.min(100, value) + "%" }} /></div>;
-}
-
-function Metric({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: typeof Cpu }) {
-  return <div className="mc-metric"><div className="mc-metric-top"><span>{label}</span><i><Icon size={16} /></i></div><strong>{value}</strong><small>{detail}</small></div>;
 }
 
 function PageTitle({ title, detail, action }: { title: string; detail: string; action?: React.ReactNode }) {
