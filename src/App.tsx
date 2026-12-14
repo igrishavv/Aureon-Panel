@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Cloud,
-  Command, Copy, CreditCard, Cpu, Database, Download, Ellipsis, ExternalLink,
+  Command, Copy, CreditCard, Cpu, Database, Download, Ellipsis,
   FileText, Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
-  Layers3, LayoutDashboard, LifeBuoy, LogOut, Menu, MoreHorizontal, Network,
+  Layers3, LayoutDashboard, LifeBuoy, Menu, MoreHorizontal, Network,
   Plus, Power, RefreshCw, Search, Server, Settings2, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
 } from "lucide-react";
@@ -53,7 +53,6 @@ function MetricCard({ title, value, detail, icon: Icon, change, trend = "up" }: 
 }
 
 function AreaChart() {
-  const bars = [34, 48, 42, 56, 51, 69, 53, 60, 47, 72, 64, 55, 76, 59, 67, 48, 62, 57, 81, 69, 61, 75, 58, 66];
   return (
     <div className="chart-wrap">
       <div className="chart-grid">
