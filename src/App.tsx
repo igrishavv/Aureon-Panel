@@ -4,18 +4,20 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Cloud,
   Command, Copy, CreditCard, Cpu, Database, Download, Ellipsis,
   FileText, Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
-  Layers3, LayoutDashboard, LifeBuoy, Menu, MoreHorizontal, Network,
+  Gamepad2, Layers3, LayoutDashboard, LifeBuoy, Menu, MoreHorizontal, Network,
   Plus, Power, RefreshCw, Search, Server, Settings2, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
 } from "lucide-react";
 import { activities, initialInstances, invoices, nodes, tickets, type Instance, type InstanceStatus } from "./data";
+import MinecraftHub from "./MinecraftHub";
 
-type View = "overview" | "instances" | "networks" | "billing" | "support" | "nodes" | "customers" | "settings" | "instance";
+type View = "overview" | "instances" | "minecraft" | "networks" | "billing" | "support" | "nodes" | "customers" | "settings" | "instance";
 type Notice = { title: string; message?: string };
 
 const navPrimary: { id: View; label: string; icon: typeof Home }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "instances", label: "Instances", icon: Server },
+  { id: "instances", label: "VPS instances", icon: Server },
+  { id: "minecraft", label: "Minecraft", icon: Gamepad2 },
   { id: "networks", label: "Networking", icon: Network },
   { id: "billing", label: "Billing", icon: CreditCard },
   { id: "support", label: "Support", icon: Headphones },
@@ -190,6 +192,7 @@ export default function App() {
         <div className="content-area">
           {view === "overview" && <Overview instances={instances} onCreate={() => setShowCreate(true)} onOpen={openInstance} onNavigate={go} />}
           {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} />}
+          {view === "minecraft" && <MinecraftHub onToast={toast} />}
           {view === "instance" && selected && <InstancePage instance={selected} onBack={() => go("instances")} onPower={performPower} onToast={toast} />}
           {view === "networks" && <NetworksPage onToast={toast} />}
           {view === "billing" && <BillingPage onToast={toast} />}
