@@ -14,6 +14,7 @@ export type AuthAccount = {
   email: string;
   role: Role;
   passwordHash: string;
+  passwordSalt?: string;
   permissionOverrides: Partial<Record<Permission, boolean>>;
   createdAt: string;
 };
@@ -147,9 +148,16 @@ export function saveAccounts(accounts: AuthAccount[]): void {
 export function createAccountRecord(
   name: string,
   email: string,
-  passwordHash: string,
+  password: string,
   role: Role,
 ): AuthAccount {
+  const saltBytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(saltBytes);
+  } else {
+    for (let index = 0; index < saltBytes.length; index += 1) saltBytes[index] = Math.floor(Math.random() * 256);
+  }
+  const passwordSalt = Array.from(saltBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return {
     id: typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
@@ -157,7 +165,8 @@ export function createAccountRecord(
     name: name.trim(),
     email: email.trim().toLowerCase(),
     role,
-    passwordHash,
+    passwordHash: sha256Hex(passwordSalt + password),
+    passwordSalt,
     permissionOverrides: {},
     createdAt: new Date().toISOString(),
   };
