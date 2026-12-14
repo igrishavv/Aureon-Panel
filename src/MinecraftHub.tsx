@@ -216,7 +216,7 @@ export default function MinecraftHub({
           networkRxBytes: Number(network.rx_bytes || 0),
           networkTxBytes: Number(network.tx_bytes || 0),
         };
-        setServers((current) => current.map((server) => server.identifier === activeServer.identifier
+        setServers((current) => current.map((server) => server.identifier === selected.identifier
           ? withResources(server, resources)
           : server));
       } catch {
@@ -226,7 +226,7 @@ export default function MinecraftHub({
 
     async function renewSocketToken() {
       try {
-        const credentials = await getServerWebsocket(activeServer.identifier);
+        const credentials = await getServerWebsocket(selected.identifier);
         if (!disposed) sendSocketEvent("auth", [credentials.token]);
       } catch (error) {
         if (!disposed) {
@@ -238,7 +238,7 @@ export default function MinecraftHub({
 
     async function connect() {
       try {
-        const credentials = await getServerWebsocket(activeServer.identifier);
+        const credentials = await getServerWebsocket(selected.identifier);
         if (disposed) return;
         socket = new WebSocket(credentials.socket);
         setSocketState("connecting");
@@ -260,7 +260,7 @@ export default function MinecraftHub({
             } else if (event.event === "stats" && typeof first === "string") {
               applySocketStats(first);
             } else if (event.event === "status" && typeof first === "string") {
-              setServers((current) => current.map((server) => server.identifier === activeServer.identifier
+              setServers((current) => current.map((server) => server.identifier === selected.identifier
                 ? { ...server, status: normaliseStatus(first) }
                 : server));
             } else if (event.event === "token expiring" || event.event === "token expired") {
@@ -298,20 +298,20 @@ export default function MinecraftHub({
       setTabLoading(true);
       try {
         if (tab === "Files") {
-          const payload = await listServerFiles(activeServer.identifier, filePath);
+          const payload = await listServerFiles(selected.identifier, filePath);
           if (!cancelled) setFiles(unwrapAttributes(payload));
         } else if (tab === "Plugins") {
-          const directory = /fabric|forge/i.test(activeServer.software) ? "/mods" : "/plugins";
-          const payload = await listServerFiles(activeServer.identifier, directory);
+          const directory = /fabric|forge/i.test(selected.software) ? "/mods" : "/plugins";
+          const payload = await listServerFiles(selected.identifier, directory);
           if (!cancelled) {
             setFiles(unwrapAttributes(payload));
             setFilePath(directory);
           }
         } else if (tab === "Backups") {
-          const payload = await listServerBackups(activeServer.identifier);
+          const payload = await listServerBackups(selected.identifier);
           if (!cancelled) setBackups(unwrapAttributes(payload));
         } else if (tab === "Schedules") {
-          const payload = await listServerSchedules(activeServer.identifier);
+          const payload = await listServerSchedules(selected.identifier);
           if (!cancelled) setSchedules(unwrapAttributes(payload));
         }
       } catch (error) {
@@ -325,13 +325,11 @@ export default function MinecraftHub({
     return () => { cancelled = true; };
   }, [selected?.identifier, tab, filePath, refreshCounter]);
 
-  async function power(signal: "start" | "stop" | "restart") {
-    if (!selected) return;
-    const activeServer = selected;
+  async function powerServer(identifier: string, serverName: string, signal: "start" | "stop" | "restart") {
     setBusyAction(signal);
     try {
-      await sendPowerAction(activeServer.identifier, signal);
-      onToast("Power action sent", activeServer.name + " · " + signal.toUpperCase());
+      await sendPowerAction(identifier, signal);
+      onToast("Power action sent", serverName + " · " + signal.toUpperCase());
       window.setTimeout(() => setRefreshCounter((value) => value + 1), 1800);
     } catch (error) {
       onToast("Power action failed", error instanceof Error ? error.message : "Pterodactyl rejected the request.");
@@ -340,13 +338,18 @@ export default function MinecraftHub({
     }
   }
 
+  async function power(signal: "start" | "stop" | "restart") {
+    if (!selected) return;
+    await powerServer(selected.identifier, selected.name, signal);
+  }
+
   async function sendConsole(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clean = command.trim();
     if (!selected || !clean) return;
     const activeServer = selected;
     try {
-      await sendServerCommand(activeServer.identifier, clean);
+      await sendServerCommand(selected.identifier, clean);
       setCommand("");
     } catch (error) {
       onToast("Command failed", error instanceof Error ? error.message : "The command was not accepted.");
@@ -358,7 +361,7 @@ export default function MinecraftHub({
     const activeServer = selected;
     setBusyAction("backup");
     try {
-      await createServerBackup(activeServer.identifier, "Aureon manual backup");
+      await createServerBackup(selected.identifier, "Aureon manual backup");
       onToast("Backup requested", "Pterodactyl accepted the backup request.");
       setRefreshCounter((value) => value + 1);
     } catch (error) {
@@ -421,7 +424,7 @@ export default function MinecraftHub({
             <div className="mc-row-resource"><span>{displayNumber(server.cpu, "%")}</span><Bar value={server.cpu}/></div>
             <div className="mc-row-resource"><span>{server.memoryUsedGb === null ? "—" : server.memoryUsedGb.toFixed(2) + " / " + displayNumber(server.ram) + " GB"}</span><Bar value={server.memory} kind="green"/></div>
             <div className="mc-row-resource"><span>{server.diskUsedGb === null ? "—" : server.diskUsedGb.toFixed(2) + " / " + displayNumber(server.disk) + " GB"}</span><Bar value={server.diskUsed} kind="orange"/></div>
-            <div className="mc-row-actions"><button title="Open live console" onClick={() => openServer(server)}><TerminalSquare size={14}/></button><button title="Restart server" disabled={server.status !== "Online"} onClick={() => {setSelectedId(server.identifier);void power("restart");}}><RefreshCw size={14}/></button><button title="More server controls" onClick={() => openServer(server, "Overview")}><span>•••</span></button></div>
+            <div className="mc-row-actions"><button title="Open live console" onClick={() => openServer(server)}><TerminalSquare size={14}/></button><button title="Restart server" disabled={server.status !== "Online"} onClick={() => void powerServer(server.identifier, server.name, "restart")}><RefreshCw size={14}/></button><button title="More server controls" onClick={() => openServer(server, "Overview")}><span>•••</span></button></div>
           </article>)}
         </div>
         {!loading && filtered.length === 0 && <div className="mc-empty">{connection === "connected" ? "No Minecraft servers are assigned to this Pterodactyl account." : "No live inventory is available. Check the API bridge connection above."}</div>}
@@ -431,7 +434,7 @@ export default function MinecraftHub({
       <button className="mc-back-link" onClick={() => setDetailsOpen(false)}><ChevronLeft size={15}/> Minecraft Hosting</button>
       {selected && <>
         <div className="mc-detail-top">
-          <div className="mc-detail-identity"><span className="mc-cube"><Gamepad2 size={20}/></span><div><span className="mc-eyebrow">{activeServer.software.toUpperCase()} SERVER · {activeServer.identifier}</span><h1>{selected.name}</h1><p>{selected.address ? selected.address + (selected.port ? ":" + selected.port : "") : selected.node} <i/> {selected.node}</p></div></div>
+          <div className="mc-detail-identity"><span className="mc-cube"><Gamepad2 size={20}/></span><div><span className="mc-eyebrow">{selected.software.toUpperCase()} SERVER · {selected.identifier}</span><h1>{selected.name}</h1><p>{selected.address ? selected.address + (selected.port ? ":" + selected.port : "") : selected.node} <i/> {selected.node}</p></div></div>
           <div className="mc-detail-actions"><Status value={selected.status}/><McButton onClick={() => void power("start")}><Play size={13}/> Start</McButton><McButton tone="primary" onClick={() => void power("restart")}><RefreshCw size={13}/> Restart</McButton><McButton tone="danger" onClick={() => void power("stop")}><Power size={13}/> Stop</McButton></div>
         </div>
         <section className="mc-card mc-detail-card">
@@ -442,7 +445,7 @@ export default function MinecraftHub({
               <div className="mc-resource"><div><span><MemoryStick size={15}/> Memory usage</span><strong>{selected.memory === null ? "—" : displayNumber(selected.memory, "%")}</strong></div><Bar value={selected.memory} kind="green"/></div>
               <div className="mc-resource"><div><span><HardDrive size={15}/> Disk usage</span><strong>{selected.diskUsed === null ? "—" : displayNumber(selected.diskUsed, "%")}</strong></div><Bar value={selected.diskUsed} kind="orange"/></div>
             </div>
-            <div className="mc-info-grid"><div><span>Server identifier</span><strong>{activeServer.identifier}</strong></div><div><span>UUID</span><strong>{selected.uuid}</strong></div><div><span>Node</span><strong>{selected.node}</strong></div><div><span>Memory limit</span><strong>{displayNumber(selected.ram)} GB</strong></div><div><span>Disk limit</span><strong>{displayNumber(selected.disk)} GB</strong></div><div><span>Last stats update</span><strong>{selected.lastUpdated ? new Date(selected.lastUpdated).toLocaleTimeString() : "Waiting for stats"}</strong></div></div>
+            <div className="mc-info-grid"><div><span>Server identifier</span><strong>{selected.identifier}</strong></div><div><span>UUID</span><strong>{selected.uuid}</strong></div><div><span>Node</span><strong>{selected.node}</strong></div><div><span>Memory limit</span><strong>{displayNumber(selected.ram)} GB</strong></div><div><span>Disk limit</span><strong>{displayNumber(selected.disk)} GB</strong></div><div><span>Last stats update</span><strong>{selected.lastUpdated ? new Date(selected.lastUpdated).toLocaleTimeString() : "Waiting for stats"}</strong></div></div>
             <div className="mc-inline-note"><Wifi size={14}/> Resource values come from Pterodactyl/Wings. Player count is not included in the standard resource endpoint.</div>
           </div>}
           {tab === "Console" && <div className="mc-tab-content">
@@ -455,11 +458,11 @@ export default function MinecraftHub({
             <div className="mc-section-head"><div><h2>Server files</h2><p className="mc-path">{filePath}</p></div><div className="mc-file-toolbar"><button className="mc-mini-btn" onClick={parentDirectory} disabled={filePath === "/"}><ChevronLeft size={13}/> Parent</button><button className="mc-mini-btn" onClick={() => setRefreshCounter((value) => value + 1)}><RefreshCw size={13}/> Refresh</button></div></div>
             {tabLoading ? <div className="mc-empty">Loading directory…</div> : tabError ? <div className="mc-empty error">{tabError}</div> : <div className="mc-file-list">{files.map((file) => <button className="mc-file-row" key={file.name} onClick={() => openDirectory(file)} disabled={file.is_file}><span>{file.is_file ? <FileText size={15}/> : <FileCode2 size={15}/>}</span><strong>{file.name}</strong><small>{file.is_file ? bytes(file.size) : "Folder"}</small><ChevronRight size={14}/></button>)}</div>}
           </div>}
-          {tab === "Plugins" && <div className="mc-tab-content"><div className="mc-section-head"><div><h2>Plugin / mod files</h2><p>{/fabric|forge/i.test(activeServer.software) ? "/mods" : "/plugins"} · Read from the live server filesystem</p></div><McButton onClick={() => setRefreshCounter((value) => value + 1)}><RefreshCw size={13}/> Refresh</McButton></div>{tabLoading ? <div className="mc-empty">Loading plugin directory…</div> : tabError ? <div className="mc-empty error">{tabError}</div> : <div className="mc-file-list">{files.filter((file) => file.is_file).map((file) => <div className="mc-file-row static" key={file.name}><span><Code2 size={15}/></span><strong>{file.name}</strong><small>{bytes(file.size)}</small></div>)}{files.filter((file) => file.is_file).length === 0 && <div className="mc-empty">No files found in this server's plugin/mod directory.</div>}</div>}<p className="mc-demo-note"><Shield size={13}/> Installation and removal are not enabled until a controlled upload/permission workflow is configured.</p></div>}
+          {tab === "Plugins" && <div className="mc-tab-content"><div className="mc-section-head"><div><h2>Plugin / mod files</h2><p>{/fabric|forge/i.test(selected.software) ? "/mods" : "/plugins"} · Read from the live server filesystem</p></div><McButton onClick={() => setRefreshCounter((value) => value + 1)}><RefreshCw size={13}/> Refresh</McButton></div>{tabLoading ? <div className="mc-empty">Loading plugin directory…</div> : tabError ? <div className="mc-empty error">{tabError}</div> : <div className="mc-file-list">{files.filter((file) => file.is_file).map((file) => <div className="mc-file-row static" key={file.name}><span><Code2 size={15}/></span><strong>{file.name}</strong><small>{bytes(file.size)}</small></div>)}{files.filter((file) => file.is_file).length === 0 && <div className="mc-empty">No files found in this server's plugin/mod directory.</div>}</div>}<p className="mc-demo-note"><Shield size={13}/> Installation and removal are not enabled until a controlled upload/permission workflow is configured.</p></div>}
           {tab === "Players" && <div className="mc-tab-content"><div className="mc-placeholder"><Users size={25}/><h3>Player list needs a Minecraft query source</h3><p>Pterodactyl's standard resource API provides CPU, memory, disk and network stats, but not online player names or ping. Add a server query/status integration to populate this section with real players.</p></div></div>}
           {tab === "Backups" && <div className="mc-tab-content"><div className="mc-section-head"><div><h2>Backups</h2><p>Live backup inventory from Pterodactyl</p></div><McButton tone="primary" onClick={() => void makeBackup()}><Plus size={14}/> Create backup</McButton></div>{tabLoading ? <div className="mc-empty">Loading backups…</div> : tabError ? <div className="mc-empty error">{tabError}</div> : <div className="mc-backup-list">{backups.map((backup) => <div className="mc-backup-row" key={backup.uuid}><span className="mc-backup-icon"><Archive size={16}/></span><div><strong>{backup.name || backup.uuid}</strong><small>{backup.created_at ? new Date(backup.created_at).toLocaleString() : "Date unavailable"} · {bytes(backup.bytes)}</small></div><Status value={backup.is_successful ? "Completed" : "Pending"}/><span className="mc-backup-lock">{backup.is_locked ? "Locked" : ""}</span></div>)}{!backups.length && <div className="mc-empty">No backups are registered for this server.</div>}</div>}</div>}
           {tab === "Schedules" && <div className="mc-tab-content"><div className="mc-section-head"><div><h2>Scheduled tasks</h2><p>Schedules returned by Pterodactyl</p></div><McButton onClick={() => setRefreshCounter((value) => value + 1)}><RefreshCw size={13}/> Refresh</McButton></div>{tabLoading ? <div className="mc-empty">Loading schedules…</div> : tabError ? <div className="mc-empty error">{tabError}</div> : <div className="mc-schedule-list">{schedules.map((schedule) => <div key={schedule.id}><span className="mc-schedule-icon"><Clock3 size={16}/></span><div><strong>{schedule.name}</strong><small>{schedule.cron?.minute} {schedule.cron?.hour} {schedule.cron?.day_of_month} {schedule.cron?.month} {schedule.cron?.day_of_week} · {schedule.cron?.timezone}</small></div><span className={"mc-tag " + (schedule.is_active ? "" : "inactive")}><Circle size={7}/> {schedule.is_active ? "Active" : "Disabled"}</span></div>)}{!schedules.length && <div className="mc-empty">No schedules configured.</div>}</div>}</div>}
-          {tab === "Settings" && <div className="mc-tab-content"><div className="mc-info-grid"><div><span>Server name</span><strong>{selected.name}</strong></div><div><span>Identifier</span><strong>{activeServer.identifier}</strong></div><div><span>Primary address</span><strong>{selected.address || "Not assigned"}</strong></div><div><span>Port</span><strong>{selected.port ?? "Not assigned"}</strong></div><div><span>Node</span><strong>{selected.node}</strong></div><div><span>Software source</span><strong>{activeServer.software}</strong></div></div><div className="mc-setting-warning"><Shield size={16}/><span>Reinstall, deletion, startup-variable changes and user permission changes require the corresponding Pterodactyl permissions and have not been enabled in this UI yet.</span></div></div>}
+          {tab === "Settings" && <div className="mc-tab-content"><div className="mc-info-grid"><div><span>Server name</span><strong>{selected.name}</strong></div><div><span>Identifier</span><strong>{selected.identifier}</strong></div><div><span>Primary address</span><strong>{selected.address || "Not assigned"}</strong></div><div><span>Port</span><strong>{selected.port ?? "Not assigned"}</strong></div><div><span>Node</span><strong>{selected.node}</strong></div><div><span>Software source</span><strong>{selected.software}</strong></div></div><div className="mc-setting-warning"><Shield size={16}/><span>Reinstall, deletion, startup-variable changes and user permission changes require the corresponding Pterodactyl permissions and have not been enabled in this UI yet.</span></div></div>}
         </section>
       </>}
     </>}
