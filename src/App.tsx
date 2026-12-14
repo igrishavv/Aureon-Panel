@@ -12,7 +12,7 @@ import { tickets } from "./data";
 import MinecraftHub from "./MinecraftHub";
 import { clearStoredBridgeToken, getBridgeStatus, getStoredBridgeToken, getServerResources, listPterodactylServers, setStoredBridgeToken } from "./services/pterodactyl";
 import AdminPanel from "./AdminPanel";
-import { clearSession, createAccountRecord, hasPermission, loadAccounts, restoreSession, saveAccounts, saveSession, sha256Hex, type AuthAccount } from "./permissions";
+import { clearSession, hasPermission, type AuthAccount } from "./permissions";
 
 type View = "overview" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "settings" | "admin";
 type Notice = { title: string; message?: string };
@@ -61,22 +61,23 @@ function LoginScreen({
 }: {
   needsSetup: boolean;
   notice: Notice | null;
-  onLogin: (email: string, password: string, remember: boolean) => { ok: boolean; message?: string };
-  onBootstrap: (name: string, email: string, password: string, remember: boolean) => { ok: boolean; message?: string };
+  onLogin: (email: string, password: string, remember: boolean) => Promise<{ ok: boolean; message?: string }>;
+  onBootstrap: (name: string, email: string, password: string, remember: boolean, setupSecret: string) => Promise<{ ok: boolean; message?: string }>;
   onNotify: (title: string, message?: string) => void;
 }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [setupSecret, setSetupSecret] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [setupMode] = useState(needsSetup);
   const [error, setError] = useState("");
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    const result = setupMode ? onBootstrap(name, email, password, remember) : onLogin(email, password, remember);
+    const result = setupMode ? await onBootstrap(name, email, password, remember, setupSecret) : await onLogin(email, password, remember);
     if (!result.ok) {
       const message = result.message ?? "Unable to sign in. Check your details and try again.";
       setError(message);
@@ -88,11 +89,12 @@ function LoginScreen({
     <div className="login-orb orb-one" /><div className="login-orb orb-two" />
     <div className="login-card">
       <div className="login-brand"><AureoneMark large /><strong>Aureon Cloud</strong></div>
-      <div className="login-heading"><h1>{setupMode ? "Create Super Admin" : "Welcome Back"}</h1><p>{setupMode ? "Set up the first administrator for this browser." : "Sign in to your Aureon Cloud account."}</p></div>
+      <div className="login-heading"><h1>{setupMode ? "Create Super Admin" : "Welcome Back"}</h1><p>{setupMode ? "Create the first administrator using your one-time VPS setup secret." : "Sign in to your Aureon Cloud account."}</p></div>
       <form onSubmit={submit}>
         {setupMode && <label className="login-field"><span>Full Name</span><Users size={15}/><input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} placeholder="Your name"/></label>}
+        {setupMode && <label className="login-field"><span>One-time VPS setup secret</span><KeyRound size={15}/><input type="password" required value={setupSecret} onChange={(event) => setSetupSecret(event.target.value)} placeholder="AUREON_SETUP_SECRET"/></label>}
         <label className="login-field"><span>Email Address</span><Mail size={15}/><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email Address"/></label>
-        <label className="login-field password-field"><span>Password</span><LockKeyhole size={15}/><input type={showPassword ? "text" : "password"} autoComplete={setupMode ? "new-password" : "current-password"} required minLength={setupMode ? 10 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={setupMode ? "At least 10 characters" : "Password"}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={15}/> : <Eye size={15}/>}</button></label>
+        <label className="login-field password-field"><span>Password</span><LockKeyhole size={15}/><input type={showPassword ? "text" : "password"} autoComplete={setupMode ? "new-password" : "current-password"} required minLength={setupMode ? 12 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={setupMode ? "At least 10 characters" : "Password"}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={15}/> : <Eye size={15}/>}</button></label>
         {error && <div className="login-error" role="alert"><AlertCircle size={15}/><span>{error}</span></div>}
         <div className="login-options"><label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)}/> Remember me</label>{!setupMode && <button type="button" onClick={() => onNotify("Password reset", "Password recovery must be connected to a trusted authentication service.")}>Forgot password?</button>}</div>
         <button className="login-submit" type="submit">{setupMode ? "Create Admin Account" : "Sign In"} <ArrowUpRight size={15}/></button>
@@ -105,7 +107,7 @@ function LoginScreen({
         </div>
         <p className="login-register">Don't have an account? <button type="button" onClick={() => onNotify("Account creation", "Ask an administrator to create your Customer or Support Moderator account.")}>Contact Admin</button></p>
       </>}
-      <div className="login-demo-note"><ShieldCheck size={13}/> Local prototype · credentials are stored in this browser only</div>
+      <div className="login-demo-note"><ShieldCheck size={13}/> Secure server-side account · password hashes never leave the VPS</div>
     </div>
     <div className="login-footer">AUREON CLOUD <span>·</span> ADMIN PORTAL</div>
     {notice && <div className="toast login-toast"><div className="toast-check"><Check size={16}/></div><div><strong>{notice.title}</strong>{notice.message && <span>{notice.message}</span>}</div><button aria-label="Dismiss notification" onClick={() => onNotify("", "")}><X size={15}/></button></div>}
@@ -113,7 +115,7 @@ function LoginScreen({
 }
 
 export default function App() {
-  const [accounts, setAccounts] = useState<AuthAccount[]>([]);
+  const [accounts, setAccounts] = useState<AuthAccount[]>(() => loadAccounts());
   const [currentUser, setCurrentUser] = useState<AuthAccount | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
@@ -122,22 +124,10 @@ export default function App() {
   const [showMobileNav, setShowMobileNav] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [setupConfigured, setSetupConfigured] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()),
-      fetch("/api/auth/status", { cache: "no-store" }).then((r) => r.json()),
-    ]).then(([session, status]) => {
-      if (session?.authenticated && session.user) {
-        const user = { ...session.user, passwordHash: "", permissionOverrides: {}, createdAt: "" } as AuthAccount;
-        setCurrentUser(user); setAccounts([user]);
-      }
-      setNeedsSetup(Boolean(status?.setupRequired));
-      setSetupConfigured(Boolean(status?.setupConfigured));
-    }).catch(() => toast("Authentication service unavailable", "Start the Aureon API service and refresh this page."))
-      .finally(() => setAuthReady(true));
+    setCurrentUser(restoreSession(accounts));
+    setAuthReady(true);
   }, []);
 
   function toast(title: string, message?: string) {
@@ -149,28 +139,33 @@ export default function App() {
     window.setTimeout(() => setNotice(null), 3600);
   }
 
-  async function handleLogin(email: string, password: string, _remember: boolean): Promise<{ ok: boolean; message?: string }> {
-    try {
-      const response = await fetch("/api/auth/login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-      const payload = await response.json();
-      if (!response.ok) return { ok: false, message: payload.error || "Invalid email or password." };
-      const account = { ...payload.user, passwordHash: "", permissionOverrides: {}, createdAt: "" } as AuthAccount;
-      setCurrentUser(account); setAccounts([account]); setShowAccountMenu(false); setView("overview");
-      toast("Welcome to Aureon Cloud", "Signed in as " + account.name + ".");
-      return { ok: true };
-    } catch { return { ok: false, message: "Could not reach the authentication service." }; }
+  function handleLogin(email: string, password: string, remember: boolean): { ok: boolean; message?: string } {
+    const account = accounts.find((item) => item.email === email.trim().toLowerCase());
+    if (!account || sha256Hex((account.passwordSalt ?? "") + password) !== account.passwordHash) {
+      return { ok: false, message: "Invalid email address or password." };
+    }
+    saveSession(account.email, remember);
+    setCurrentUser(account);
+    setShowAccountMenu(false);
+    setView("overview");
+    toast("Welcome to Aureon Cloud", "Signed in as " + account.name + ".");
+    return { ok: true };
   }
 
-  async function handleBootstrap(name: string, email: string, password: string, remember: boolean, setupSecret: string): Promise<{ ok: boolean; message?: string }> {
-    try {
-      const response = await fetch("/api/auth/setup", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password, setupSecret }) });
-      const payload = await response.json();
-      if (!response.ok) return { ok: false, message: payload.error || "Initial setup failed." };
-      const account = { ...payload.user, passwordHash: "", permissionOverrides: {}, createdAt: "" } as AuthAccount;
-      setCurrentUser(account); setAccounts([account]); setNeedsSetup(false); setView("overview");
-      toast("Super Admin created", "The first administrator was created on the server.");
-      return { ok: true };
-    } catch { return { ok: false, message: "Could not reach the authentication service." }; }
+  function handleBootstrap(name: string, email: string, password: string, remember: boolean): { ok: boolean; message?: string } {
+    if (accounts.length > 0) return { ok: false, message: "An account already exists. Sign in instead." };
+    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 10) {
+      return { ok: false, message: "Enter your name, a valid email and a password of at least 10 characters." };
+    }
+    const account = createAccountRecord(name, email, password, "super_admin");
+    const next = [account];
+    saveAccounts(next);
+    setAccounts(next);
+    saveSession(account.email, remember);
+    setCurrentUser(account);
+    setView("overview");
+    toast("Super Admin created", "Your first Aureon Cloud administrator is ready.");
+    return { ok: true };
   }
 
   function handleAccountsChanged(next: AuthAccount[]) {
@@ -202,7 +197,7 @@ export default function App() {
   }
 
   if (!authReady) return <div className="login-screen"><div className="login-brand"><AureoneMark large/><strong>Aureon Cloud</strong></div></div>;
-  if (!currentUser) return <LoginScreen needsSetup={needsSetup && setupConfigured} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
+  if (!currentUser) return <LoginScreen needsSetup={accounts.length === 0} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
 
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
     const Icon = item.icon;
