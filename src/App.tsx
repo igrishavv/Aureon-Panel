@@ -3,9 +3,9 @@ import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, Copy, CreditCard, Cpu, Database, Download,
-  Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
-  Gamepad2, Layers3, LayoutDashboard, LifeBuoy, Menu, MoreHorizontal, Network,
-  Plus, Power, RefreshCw, Search, Server, Settings2, ShieldCheck, Sparkles,
+  Eye, EyeOff, Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
+  Gamepad2, Layers3, LayoutDashboard, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
+  Play, Plus, Power, RefreshCw, Search, Server, Settings2, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
 } from "lucide-react";
 import { initialInstances, nodes, tickets, type Instance, type InstanceStatus } from "./data";
@@ -24,12 +24,6 @@ const navManagement: { id: View; label: string; icon: typeof Home }[] = [
   { id: "billing", label: "Billing", icon: CreditCard },
   { id: "support", label: "Tickets", icon: Ticket },
   { id: "affiliates", label: "Affiliates", icon: Users },
-];
-
-const navAdmin: { id: View; label: string; icon: typeof Home }[] = [
-  { id: "nodes", label: "Infrastructure", icon: Layers3 },
-  { id: "customers", label: "Customers", icon: Users },
-  { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
 function AureoneMark({ large = false }: { large?: boolean }) {
@@ -74,21 +68,22 @@ function AreaChart() {
         <div className="chart-y-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
         <div className="chart-area">
           <div className="chart-lines"><i /><i /><i /><i /><i /></div>
-          <svg className="area-svg" viewBox="0 0 720 220" preserveAspectRatio="none" role="img" aria-label="CPU usage over the last 24 hours">
+          <svg className="area-svg" viewBox="0 0 720 220" preserveAspectRatio="none" role="img" aria-label="CPU, RAM and disk utilization sample trend">
             <defs>
-              <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#8b7cff" stopOpacity=".30" /><stop offset="100%" stopColor="#8b7cff" stopOpacity="0" /></linearGradient>
+              <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#9d65ef" stopOpacity=".28" /><stop offset="100%" stopColor="#9d65ef" stopOpacity="0" /></linearGradient>
             </defs>
-            <path d="M0 156 C30 142 34 132 60 140 S105 117 120 127 S160 98 180 116 S220 137 240 106 S280 82 300 102 S340 70 360 94 S400 126 420 91 S460 67 480 87 S520 117 540 82 S580 56 600 78 S640 110 660 72 S700 66 720 52 L720 220 L0 220 Z" fill="url(#areaFill)" />
-            <path d="M0 156 C30 142 34 132 60 140 S105 117 120 127 S160 98 180 116 S220 137 240 106 S280 82 300 102 S340 70 360 94 S400 126 420 91 S460 67 480 87 S520 117 540 82 S580 56 600 78 S640 110 660 72 S700 66 720 52" fill="none" stroke="#9a8cff" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+            <path d="M0 155 C35 142 50 135 82 145 S130 113 160 125 S205 95 240 109 S286 134 320 108 S370 80 405 98 S455 132 490 94 S540 62 575 83 S625 113 660 70 S690 53 720 50 L720 220 L0 220 Z" fill="url(#areaFill)" />
+            <path d="M0 155 C35 142 50 135 82 145 S130 113 160 125 S205 95 240 109 S286 134 320 108 S370 80 405 98 S455 132 490 94 S540 62 575 83 S625 113 660 70 S690 53 720 50" fill="none" stroke="#a55cff" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+            <path d="M0 130 C34 121 55 144 88 135 S135 154 168 134 S216 108 250 126 S300 146 335 125 S385 101 420 118 S470 139 505 117 S555 85 590 104 S645 128 680 93 S700 84 720 77" fill="none" stroke="#4285f4" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+            <path d="M0 176 C32 167 62 161 96 172 S148 158 180 167 S232 150 268 160 S315 181 350 163 S400 143 435 155 S485 178 520 154 S570 132 605 146 S660 166 690 134 S705 129 720 120" fill="none" stroke="#7953db" strokeWidth="2" vectorEffect="non-scaling-stroke" opacity=".95" />
           </svg>
           <div className="chart-x-labels"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>Now</span></div>
         </div>
       </div>
-      <div className="chart-legend"><span><i className="legend-dot cpu" />CPU usage</span><span><i className="legend-dot ram" />Memory usage</span></div>
+      <div className="chart-legend"><span><i className="legend-dot cpu" />CPU (32%)</span><span><i className="legend-dot ram" />RAM (56%)</span><span><i className="legend-dot disk" />Disk (37%)</span></div>
     </div>
   );
 }
-
 function Modal({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -112,13 +107,13 @@ function LoginScreen({ onSignIn, onNotify }: { onSignIn: () => void; onNotify: (
       <div className="login-brand"><AureoneMark large /><strong>Aureone Panel</strong></div>
       <div className="login-heading"><h1>Welcome Back</h1><p>Sign in to your account</p></div>
       <form onSubmit={(event) => { event.preventDefault(); onSignIn(); onNotify("Preview session started", "Authentication is a visual prototype. Connect the auth API before production."); }}>
-        <label className="login-field"><span>Email Address</span><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
-        <label className="login-field password-field"><span>Password</span><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></label>
+        <label className="login-field"><span>Email Address</span><Mail size={15} /><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email Address" /></label>
+        <label className="login-field password-field"><span>Password</span><LockKeyhole size={15} /><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={15}/> : <Eye size={15}/>}</button></label>
         <div className="login-options"><label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Remember me</label><button type="button" onClick={() => onNotify("Password reset", "Password recovery will be connected to the authentication service.")}>Forgot password?</button></div>
         <button className="login-submit" type="submit">Sign In <ArrowUpRight size={15} /></button>
       </form>
       <div className="login-separator"><span>or continue with</span></div>
-      <div className="login-providers"><button type="button" onClick={() => onNotify("Discord login", "Discord OAuth is not connected yet.")}>Discord</button><button type="button" onClick={() => onNotify("Google login", "Google OAuth is not connected yet.")}>Google</button></div>
+      <div className="login-providers"><button type="button" onClick={() => onNotify("Discord login", "Discord OAuth is not connected yet.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7289da" d="M19.7 5.3A18.8 18.8 0 0 0 15 3.8l-.6 1.2a17.4 17.4 0 0 0-4.8 0L9 3.8a18.8 18.8 0 0 0-4.7 1.5C1.4 9.6.6 13.8 1 18a19 19 0 0 0 5.8 3l1.3-2.1-2-1 0-.1a13.5 13.5 0 0 0 11.8 0l-2 1 1.3 2.1a19 19 0 0 0 5.8-3c.5-4.9-.8-9-3.3-12.7ZM8.7 15.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>Discord</button><button type="button" onClick={() => onNotify("Google login", "Google OAuth is not connected yet.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.3Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.5 9.5 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.8 9.4 6 12 6Z"/></svg>Google</button></div>
       <p className="login-register">Don't have an account? <button type="button" onClick={() => onNotify("Create account", "Customer registration will be connected to the authentication service.")}>Create Account</button></p>
       <div className="login-demo-note"><ShieldCheck size={13} /> Preview mode · No credentials are sent anywhere</div>
     </div>
@@ -128,6 +123,7 @@ function LoginScreen({ onSignIn, onNotify }: { onSignIn: () => void; onNotify: (
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [view, setView] = useState<View>("overview");
   const [instances, setInstances] = useState<Instance[]>(initialInstances);
   const [selectedId, setSelectedId] = useState("ac-vm-2048");
@@ -163,12 +159,15 @@ export default function App() {
     go("instance");
   }
 
+  function performInstancePower(instance: Instance, action: "Start" | "Stop" | "Restart") {
+    setInstances((current) => current.map((item) => item.id === instance.id
+      ? { ...item, status: action === "Stop" ? "Stopped" : "Running" as InstanceStatus, cpu: action === "Stop" ? 0 : item.cpu }
+      : item));
+    toast(action + " request queued", instance.name + " · Demo mode only — no real server was changed.");
+  }
+
   function performPower(action: "Start" | "Stop" | "Restart") {
-    if (!selected) return;
-    setInstances((current) => current.map((instance) => instance.id === selected.id
-      ? { ...instance, status: action === "Stop" ? "Stopped" : "Running" as InstanceStatus, cpu: action === "Stop" ? 0 : instance.cpu }
-      : instance));
-    toast(action + " request queued", selected.name + " · Demo mode only — no real server was changed.");
+    if (selected) performInstancePower(selected, action);
   }
 
   function createInstance(event: React.FormEvent<HTMLFormElement>) {
@@ -211,30 +210,26 @@ export default function App() {
           <div className="brand-copy"><strong>Aureone Panel</strong><small>YOUR CLOUD CONTROL PLANE</small></div>
           <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
         </div>
-        <div className="workspace-switch"><div className="workspace-avatar">AC</div><div><strong>Aureone Cloud</strong><small>Personal workspace</small></div><ChevronDown size={15} /></div>
         <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
         <div className="nav-section admin-nav"><span className="nav-caption">MANAGEMENT</span>{navManagement.map(renderSidebarItem)}</div>
-        <div className="nav-section admin-nav"><span className="nav-caption">ADMINISTRATION</span>{navAdmin.map(renderSidebarItem)}</div>
         <div className="sidebar-spacer" />
-        <div className="help-card"><div className="help-icon"><Sparkles size={16} /></div><strong>Need a hand?</strong><p>Our cloud team is here to help you.</p><button onClick={() => go("support")}>Visit support <ArrowUpRight size={13} /></button></div>
-        <div className="profile-row"><div className="profile-avatar">RY</div><div className="profile-text"><strong>Rishav Yadav</strong><small>Account owner</small></div><MoreHorizontal size={18} /></div>
       </aside>
 
       <main className="main-shell">
         <header className="topbar">
           <div className="topbar-left"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "instance" ? selected.name : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
           <div className="topbar-actions">
-            <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." /><kbd><Command size={10} /> K</kbd></label>
+            <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search servers, nodes, tickets..." /><kbd><Command size={10} /> K</kbd></label>
             <span className="topbar-divider" />
             <IconButton label="Help" onClick={() => go("support")}><CircleHelp size={18} /></IconButton>
             <IconButton label="Notifications" onClick={() => toast("You're all caught up", "There are no unread notifications.")}><Bell size={18} /><i className="notification-dot" /></IconButton>
-            <div className="top-profile">RY</div>
+            <div className="top-account-wrap"><button className="top-account" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu}><div className="top-profile">RY</div><span><strong>Rishav Yadav</strong><small>Customer</small></span><ChevronDown size={13}/></button>{showAccountMenu && <div className="account-menu"><span>ACCOUNT</span><button onClick={() => {setShowAccountMenu(false);go("nodes");}}>Infrastructure</button><button onClick={() => {setShowAccountMenu(false);go("customers");}}>Customers</button><button onClick={() => {setShowAccountMenu(false);go("settings");}}>Settings</button><button className="account-signout" onClick={() => {setShowAccountMenu(false);setAuthenticated(false);}}>Sign out</button></div>}</div>
           </div>
         </header>
 
         <div className="content-area">
           {view === "overview" && <Overview instances={instances} onOpen={openInstance} onNavigate={go} />}
-          {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} />}
+          {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} onPower={performInstancePower} />}
           {view === "minecraft" && <MinecraftHub onToast={toast} />}
           {view === "gameServers" && <GameServersPage onOpen={() => go("minecraft")} />}
           {view === "affiliates" && <AffiliatesPage onToast={toast} />}
@@ -271,7 +266,7 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
 
 function Overview({ instances, onOpen, onNavigate }: { instances: Instance[]; onOpen: (instance: Instance) => void; onNavigate: (view: View) => void }) {
   return <>
-    <PageHeading eyebrow="AUREONE CLOUD / CUSTOMER PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureone Panel." action={<div className="dashboard-actions"><button className="button button-ghost" onClick={() => onNavigate("instances")}><Server size={14}/> Create VPS</button><button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button></div>} />
+    <PageHeading eyebrow="AUREONE CLOUD / CUSTOMER PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureone Panel." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button>} />
     <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after node integration</span></div>
     <div className="metric-grid">
       <MetricCard title="Active Servers" value="2" detail="Minecraft + VPS" icon={Server} change="+100%" />
@@ -287,43 +282,50 @@ function Overview({ instances, onOpen, onNavigate }: { instances: Instance[]; on
       </section>
       <section className="panel dashboard-services">
         <div className="panel-heading"><div><h2>Your Servers</h2><p>Services across your account</p></div><button className="text-link" onClick={() => onNavigate("minecraft")}>View All <ArrowUpRight size={14}/></button></div>
-        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Thunder SMP</strong><small>Minecraft · Paper 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 12 / 100</span><ChevronRight size={15}/></button>
+        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Thunder SMP</strong><small>Minecraft · Paper 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 87 / 200</span><ChevronRight size={15}/></button>
         <button className="dashboard-server-row" onClick={() => onOpen(instances.find((instance) => instance.status === "Running") ?? instances[0])}><span className="dashboard-service-icon vps"><Server size={18}/></span><span className="dashboard-service-copy"><strong>Dev VPS</strong><small>Ubuntu 24.04 LTS</small></span><StatusPill status="Running"/><span className="dashboard-service-extra">CPU 0%</span><ChevronRight size={15}/></button>
         <div className="dashboard-service-foot"><span><i/> 2 services online</span><button onClick={() => onNavigate("gameServers")}>Manage game servers <ArrowUpRight size={13}/></button></div>
       </section>
     </div>
-    <div className="lower-grid">
-      <section className="panel instances-panel">
-        <div className="panel-heading"><div><h2>VPS Hosting</h2><p>Your virtual private servers</p></div><button className="text-link" onClick={() => onNavigate("instances")}>View all <ArrowUpRight size={14}/></button></div>
-        <div className="table-scroll"><table><thead><tr><th>INSTANCE</th><th>STATUS</th><th>RESOURCES</th><th>IP ADDRESS</th><th/></tr></thead><tbody>{instances.slice(0,3).map((instance) => <tr key={instance.id} onClick={() => onOpen(instance)} className="clickable-row"><td><div className="instance-cell"><span className="instance-icon"><Server size={16}/></span><span><strong>{instance.name}</strong><small>{instance.id}</small></span></div></td><td><StatusPill status={instance.status}/></td><td><span className="resource-inline">{instance.vcpu} vCPU <i/> {instance.ram} GB</span></td><td className="mono">{instance.ipv4}</td><td><ChevronRight size={16} className="row-arrow"/></td></tr>)}</tbody></table></div>
-      </section>
-      <section className="panel activity-panel">
-        <div className="panel-heading"><div><h2>Quick Access</h2><p>Common hosting actions</p></div></div>
-        <div className="quick-access-grid">
-          <button onClick={() => onNavigate("minecraft")}><Gamepad2 size={17}/><span><strong>Minecraft Hosting</strong><small>Manage game servers</small></span><ArrowUpRight size={14}/></button>
-          <button onClick={() => onNavigate("instances")}><Server size={17}/><span><strong>VPS Hosting</strong><small>Manage virtual machines</small></span><ArrowUpRight size={14}/></button>
-          <button onClick={() => onNavigate("billing")}><Wallet size={17}/><span><strong>Billing</strong><small>Plans and invoices</small></span><ArrowUpRight size={14}/></button>
-          <button onClick={() => onNavigate("support")}><Ticket size={17}/><span><strong>Support tickets</strong><small>Get customer assistance</small></span><ArrowUpRight size={14}/></button>
-        </div>
-      </section>
-    </div>
   </>;
 }
 
-function InstancesPage({ instances, query, setQuery, statusFilter, setStatusFilter, onCreate, onOpen }: {
-  instances: Instance[]; query: string; setQuery: (value: string) => void; statusFilter: string; setStatusFilter: (value: string) => void; onCreate: () => void; onOpen: (instance: Instance) => void;
+function InstancesPage({ instances, query, setQuery, statusFilter, setStatusFilter, onCreate, onOpen, onPower }: {
+  instances: Instance[];
+  query: string;
+  setQuery: (value: string) => void;
+  statusFilter: string;
+  setStatusFilter: (value: string) => void;
+  onCreate: () => void;
+  onOpen: (instance: Instance) => void;
+  onPower: (instance: Instance, action: "Start" | "Stop" | "Restart") => void;
 }) {
   return <>
-    <PageHeading eyebrow="COMPUTE" title="Your instances" description="Deploy, monitor and manage all your virtual machines." action={<button className="button button-primary" onClick={onCreate}><Plus size={16} /> New instance</button>} />
-    <div className="summary-strip"><div><span>All instances</span><strong>{instances.length}</strong></div><div><span>Running</span><strong className="text-green">{instances.filter((item) => item.status === "Running").length}</strong></div><div><span>Stopped</span><strong>{instances.filter((item) => item.status === "Stopped").length}</strong></div><div><span>Provisioning</span><strong>{instances.filter((item) => item.status === "Provisioning").length}</strong></div></div>
-    <section className="panel full-panel">
-      <div className="toolbar"><label className="table-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search instances, IPs or IDs..." /></label><div className="toolbar-actions"><select className="filter-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All statuses</option><option>Running</option><option>Stopped</option><option>Provisioning</option><option>Suspended</option></select><button className="button button-ghost button-small" onClick={() => { setQuery(""); setStatusFilter("All statuses"); }}><Filter size={14} /> Reset</button></div></div>
-      <div className="table-scroll"><table className="data-table"><thead><tr><th>INSTANCE</th><th>STATUS</th><th>IP ADDRESS</th><th>REGION</th><th>PLAN</th><th>CPU / RAM</th><th /></tr></thead><tbody>{instances.map((instance) => <tr key={instance.id} onClick={() => onOpen(instance)} className="clickable-row"><td><div className="instance-cell"><span className="instance-icon"><Server size={16} /></span><span><strong>{instance.name}</strong><small>{instance.id}</small></span></div></td><td><StatusPill status={instance.status} /></td><td className="mono">{instance.ipv4}</td><td>{instance.region}</td><td>{instance.plan}</td><td><span className="resource-inline">{instance.vcpu} vCPU <i /> {instance.ram} GB</span></td><td><ChevronRight size={16} className="row-arrow" /></td></tr>)}</tbody></table>{instances.length === 0 && <div className="empty-state"><Search size={24} /><strong>No instances found</strong><p>Try changing your search or status filter.</p></div>}</div>
-      <div className="table-foot"><span>Showing {instances.length} instance{instances.length === 1 ? "" : "s"}</span><span>Updated just now <RefreshCw size={12} /></span></div>
+    <PageHeading eyebrow="HOSTING / VPS" title="VPS Hosting" description="Deploy and manage your virtual private servers." action={<button className="button button-primary" onClick={onCreate}><Plus size={16} /> Create VPS</button>} />
+    <section className="panel full-panel vps-inventory-panel">
+      <div className="toolbar"><label className="table-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search VPS..." /></label><div className="toolbar-actions"><select className="filter-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All statuses</option><option>Running</option><option>Stopped</option><option>Provisioning</option><option>Suspended</option></select><button className="button button-ghost button-small" onClick={() => { setQuery(""); setStatusFilter("All statuses"); }}><Filter size={14} /> Reset</button></div></div>
+      <div className="vps-instance-list">
+        {instances.map((instance) => <article className="vps-instance-row" key={instance.id}>
+          <button className="vps-instance-main" onClick={() => onOpen(instance)}>
+            <span className="vps-instance-icon"><Server size={19}/></span>
+            <span className="vps-instance-title"><strong>{instance.name}</strong><small>{instance.image} · {instance.vcpu} vCPU · {instance.ram} GB RAM</small><em className="mono">{instance.ipv4}</em></span>
+          </button>
+          <StatusPill status={instance.status}/>
+          <div className="vps-resource"><span>CPU <strong>{instance.cpu}%</strong></span><UsageBar value={instance.cpu}/></div>
+          <div className="vps-resource"><span>RAM <strong>{Math.round(instance.ram * instance.memory / 100 * 10) / 10} / {instance.ram} GB</strong></span><UsageBar value={instance.memory} color="green"/></div>
+          <div className="vps-resource"><span>Disk <strong>{Math.round(instance.disk * instance.diskUsed / 100)} / {instance.disk} GB</strong></span><UsageBar value={instance.diskUsed} color="orange"/></div>
+          <div className="vps-row-actions">
+            <button className="vps-action" title={instance.status === "Running" ? "Stop VPS" : "Start VPS"} onClick={() => onPower(instance, instance.status === "Running" ? "Stop" : "Start")}>{instance.status === "Running" ? <Power size={14}/> : <Play size={14}/>}</button>
+            <button className="vps-action" title="Restart VPS" onClick={() => onPower(instance, "Restart")}><RefreshCw size={14}/></button>
+            <button className="vps-action" title="Open VPS details" onClick={() => onOpen(instance)}><ChevronRight size={15}/></button>
+          </div>
+        </article>)}
+        {instances.length === 0 && <div className="empty-state"><Search size={24}/><strong>No VPS found</strong><p>Try a different search or status filter.</p></div>}
+      </div>
+      <div className="table-foot"><span>Showing {instances.length} VPS instance{instances.length === 1 ? "" : "s"}</span><span>Sample data · live metrics require node integration</span></div>
     </section>
   </>;
 }
-
 function InstancePage({ instance, onBack, onPower, onToast }: { instance: Instance; onBack: () => void; onPower: (action: "Start" | "Stop" | "Restart") => void; onToast: (title: string, message?: string) => void }) {
   const [tab, setTab] = useState("Overview");
   return <>

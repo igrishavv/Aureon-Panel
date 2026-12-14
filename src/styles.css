@@ -515,3 +515,70 @@ tbody tr:last-child td { border-bottom: 0; }
   .affiliate-steps { grid-template-columns:1fr; }
   .game-catalog-grid { grid-template-columns:1fr; }
 }
+
+
+/* Reference-matched Aureone layout refinements */
+.sidebar { padding-top:19px; }
+.brand-row { padding-bottom:24px; }
+.nav-section { margin-bottom:19px; }
+.nav-caption { padding-bottom:7px; }
+.topbar { padding-left:30px; padding-right:30px; }
+.global-search { width:340px; max-width:36vw; }
+.top-account-wrap { position:relative; }
+.top-account { display:flex; align-items:center; gap:9px; padding:3px 2px 3px 4px; color:#cbd3e5; border:0; border-radius:8px; background:transparent; text-align:left; }
+.top-account:hover { background:rgba(255,255,255,.04); }
+.top-account .top-profile { width:30px; height:30px; }
+.top-account > span { display:flex; flex-direction:column; gap:2px; min-width:74px; }
+.top-account strong { color:#e6eaf6; font-size:9px; font-weight:600; }
+.top-account small { color:#8290aa; font-size:8px; }
+.top-account > svg { color:#8996ad; }
+.account-menu { position:absolute; z-index:40; top:43px; right:0; width:180px; padding:8px; border:1px solid var(--border); border-radius:9px; background:#151f34; box-shadow:0 14px 40px rgba(0,0,0,.35); }
+.account-menu > span { display:block; padding:7px 8px; color:#7886a2; font-size:8px; font-weight:700; letter-spacing:1px; }
+.account-menu button { width:100%; padding:9px 8px; color:#c8d1e4; border:0; border-radius:6px; background:transparent; text-align:left; font-size:9px; }
+.account-menu button:hover { background:rgba(139,124,255,.1); color:white; }
+.account-menu button.account-signout { margin-top:4px; border-top:1px solid var(--border); border-radius:0 0 6px 6px; color:#ff9ba1; }
+.login-field > svg { flex:0 0 auto; color:#a69bbe; }
+.login-field input { padding-left:7px; }
+.login-providers button { display:flex; align-items:center; justify-content:center; gap:8px; }
+.login-providers svg { width:16px; height:16px; display:block; }
+.metric-card { background:linear-gradient(145deg,rgba(18,17,31,.98),rgba(15,18,30,.97)); }
+.panel { background:linear-gradient(145deg,rgba(16,16,28,.98),rgba(13,17,29,.98)); }
+.metric-icon { color:#ae80ff; border-color:rgba(174,128,255,.18); background:rgba(133,78,234,.13); }
+.metric-change.up { color:#55d99a; }
+.reference-dashboard-grid { grid-template-columns:minmax(0,1.2fr) minmax(300px,.95fr); }
+.dashboard-services { background:linear-gradient(145deg,#11111f,#0e1422); }
+.legend-dot.disk { background:#7953db; }
+.chart-legend { gap:19px; }
+.chart-area { min-height:165px; }
+.lower-grid { margin-top:15px; }
+.vps-inventory-panel { padding:15px 16px 0; }
+.vps-instance-list { display:flex; flex-direction:column; }
+.vps-instance-row { min-width:0; display:grid; grid-template-columns:minmax(180px,1.55fr) auto minmax(76px,.65fr) minmax(112px,.9fr) minmax(105px,.85fr) auto; align-items:center; gap:13px; padding:13px 9px; border-top:1px solid rgba(153,171,210,.08); transition:.16s; }
+.vps-instance-row:hover { background:rgba(255,255,255,.025); }
+.vps-instance-main { min-width:0; display:flex; align-items:center; gap:10px; padding:0; border:0; background:transparent; text-align:left; }
+.vps-instance-icon { width:35px; height:35px; flex:0 0 auto; display:grid; place-items:center; color:#ab9fff; border-radius:9px; background:rgba(139,124,255,.11); }
+.vps-instance-title { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.vps-instance-title strong { overflow:hidden; color:#e5eaf7; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.vps-instance-title small { color:#8592ac; font-size:8px; }
+.vps-instance-title em { color:#8f9cb6; font-style:normal; }
+.vps-resource { min-width:0; display:flex; flex-direction:column; gap:7px; }
+.vps-resource > span { display:flex; justify-content:space-between; gap:5px; color:#7987a1; font-size:8px; }
+.vps-resource strong { color:#cdd6e8; font-size:8px; font-weight:600; }
+.vps-row-actions { display:flex; align-items:center; gap:5px; }
+.vps-action { width:27px; height:27px; display:grid; place-items:center; color:#a9a0ff; border:1px solid rgba(153,140,255,.12); border-radius:7px; background:rgba(139,124,255,.06); }
+.vps-action:hover { color:#fff; background:rgba(139,124,255,.18); }
+.vps-row-actions .vps-action:first-child { color:#d6ceff; }
+@media(max-width:1050px) {
+  .vps-instance-row { grid-template-columns:minmax(170px,1.5fr) auto minmax(75px,.7fr) minmax(95px,.8fr) auto; }
+  .vps-resource:nth-of-type(4) { display:none; }
+}
+@media(max-width:700px) {
+  .topbar { padding:0 13px; }
+  .global-search { max-width:37vw; width:200px; }
+  .top-account > span, .top-account > svg { display:none; }
+  .vps-instance-row { grid-template-columns:minmax(0,1fr) auto; gap:9px; }
+  .vps-instance-row > .status-pill { justify-self:end; }
+  .vps-resource { grid-column:1 / -1; }
+  .vps-resource:nth-of-type(4) { display:flex; }
+  .vps-row-actions { grid-column:1 / -1; justify-content:flex-end; }
+}
