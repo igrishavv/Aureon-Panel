@@ -3,11 +3,12 @@ import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, Copy, CreditCard, Cpu, Database, Download,
-  Eye, EyeOff, Filter, Gauge, HardDrive, Headphones, Home, KeyRound,
+  Eye, EyeOff, Filter, Gauge, Headphones, Home, KeyRound,
   Gamepad2, Layers3, LayoutDashboard, LifeBuoy, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
-  Play, Plus, Power, RefreshCw, Search, Server, ShieldCheck, Sparkles,
-  TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
+  Plus, RefreshCw, Search, Server, ShieldCheck, Sparkles,
+  Ticket, Users, Wallet, X,
 } from "lucide-react";
+import { tickets } from "./data";
 import MinecraftHub from "./MinecraftHub";
 import AdminPanel from "./AdminPanel";
 import { clearSession, createAccountRecord, hasPermission, loadAccounts, restoreSession, saveAccounts, saveSession, sha256Hex, type AuthAccount } from "./permissions";
