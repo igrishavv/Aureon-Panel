@@ -1,4 +1,4 @@
-export const BRIDGE_TOKEN_KEY = "aureon.pterodactyl.bridge-token";
+
 
 export type PterodactylBridgeStatus = {
   ok: boolean;
@@ -65,19 +65,13 @@ export type PterodactylSchedule = {
   cron: { minute: string; hour: string; day_of_month: string; month: string; day_of_week: string; timezone: string };
 };
 
-function bridgeToken(): string {
-  return window.sessionStorage.getItem(BRIDGE_TOKEN_KEY) || "";
-}
 
 async function bridgeRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set("Accept", "application/json");
-  const token = bridgeToken();
-  if (!token) throw new Error("Pterodactyl bridge access token is not configured. Open Settings → Pterodactyl Integration.");
-  headers.set("Authorization", "Bearer " + token);
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
-  const response = await fetch(path, { ...options, headers, cache: "no-store" });
+  const response = await fetch(path, { ...options, headers, cache: "no-store", credentials: "same-origin" });
   const payload: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = payload && typeof payload === "object" && "error" in payload
@@ -94,18 +88,9 @@ function unwrap<T>(payload: unknown): T[] {
   return Array.isArray(value) ? value as T[] : [];
 }
 
-export function getStoredBridgeToken(): string {
-  return bridgeToken();
-}
-
-export function setStoredBridgeToken(value: string): void {
-  if (value.trim()) window.sessionStorage.setItem(BRIDGE_TOKEN_KEY, value.trim());
-  else window.sessionStorage.removeItem(BRIDGE_TOKEN_KEY);
-}
-
-export function clearStoredBridgeToken(): void {
-  window.sessionStorage.removeItem(BRIDGE_TOKEN_KEY);
-}
+export function getStoredBridgeToken(): string { return ""; }
+export function setStoredBridgeToken(_value: string): void { /* Authentication is cookie-based. */ }
+export function clearStoredBridgeToken(): void { /* Server logout revokes the session cookie. */ }
 
 export async function getBridgeStatus(): Promise<PterodactylBridgeStatus> {
   const response = await fetch("/api/bridge/status", { cache: "no-store" });
