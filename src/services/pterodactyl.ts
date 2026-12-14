@@ -117,7 +117,6 @@ export async function listPterodactylServers(): Promise<PterodactylServer[]> {
   const response = await bridgeRequest<{ data: Array<{ attributes: Record<string, unknown> }> }>("/api/minecraft/servers");
   return unwrap<{ attributes: Record<string, unknown> }>(response).map(({ attributes }) => {
     const limits = (attributes.limits || {}) as Record<string, unknown>;
-    const features = (attributes.feature_limits || {}) as Record<string, unknown>;
     const relations = (attributes.relationships || {}) as Record<string, unknown>;
     const allocations = (relations.allocations as { data?: Array<{ attributes?: Record<string, unknown> }> } | undefined)?.data || [];
     const primary = allocations.find((entry) => entry.attributes?.is_default) || allocations[0];
