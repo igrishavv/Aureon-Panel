@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
@@ -8,12 +8,11 @@ import {
   Play, Plus, Power, RefreshCw, Search, Server, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
 } from "lucide-react";
-import { initialInstances, nodes, tickets, type Instance, type InstanceStatus } from "./data";
 import MinecraftHub from "./MinecraftHub";
 import AdminPanel from "./AdminPanel";
 import { clearSession, createAccountRecord, hasPermission, loadAccounts, restoreSession, saveAccounts, saveSession, sha256Hex, type AuthAccount } from "./permissions";
 
-type View = "overview" | "instances" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "nodes" | "customers" | "settings" | "instance" | "admin";
+type View = "overview" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "settings" | "admin";
 type Notice = { title: string; message?: string };
 
 const navHosting: { id: View; label: string; icon: typeof Home }[] = [
@@ -41,10 +40,6 @@ function IconButton({ children, label, onClick }: { children: React.ReactNode; l
 function StatusPill({ status }: { status: string }) {
   const cls = status.toLowerCase().replaceAll(" ", "-");
   return <span className={"status-pill " + cls}><span className="status-dot" />{status}</span>;
-}
-
-function UsageBar({ value, color = "blue" }: { value: number; color?: "blue" | "green" | "orange" }) {
-  return <div className={"usage-track " + color}><span style={{ width: value + "%" }} /></div>;
 }
 
 function MetricCard({ title, value, detail, icon: Icon, change, trend = "up" }: {
@@ -82,18 +77,6 @@ function AreaChart() {
     </div>
   );
 }
-function Modal({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="modal">
-        <div className="modal-head"><div><h2>{title}</h2><p>{subtitle}</p></div><IconButton label="Close dialog" onClick={onClose}><X size={18} /></IconButton></div>
-        {children}
-      </section>
-    </div>
-  );
-}
-
-
 function LoginScreen({
   needsSetup, notice, onLogin, onBootstrap, onNotify,
 }: {
@@ -156,23 +139,9 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [view, setView] = useState<View>("overview");
-  const [instances, setInstances] = useState<Instance[]>(initialInstances);
-  const [selectedId, setSelectedId] = useState("ac-vm-2048");
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All statuses");
-  const [showCreate, setShowCreate] = useState(false);
   const [showMobileNav, setShowMobileNav] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newPlan, setNewPlan] = useState("Compute S");
-  const [newRegion, setNewRegion] = useState("Mumbai, IN");
-
-  const selected = instances.find((instance) => instance.id === selectedId) ?? instances[0];
-  const filteredInstances = useMemo(() => instances.filter((instance) => {
-    const matchesQuery = [instance.name, instance.id, instance.ipv4, instance.hostname].some((item) => item.toLowerCase().includes(query.toLowerCase()));
-    const matchesStatus = statusFilter === "All statuses" || instance.status === statusFilter;
-    return matchesQuery && matchesStatus;
-  }), [instances, query, statusFilter]);
 
   useEffect(() => {
     setCurrentUser(restoreSession(accounts));
@@ -244,51 +213,12 @@ export default function App() {
     setShowMobileNav(false);
   }
 
-  function openInstance(instance: Instance) {
-    setSelectedId(instance.id);
-    go("instance");
-  }
-
-  function performInstancePower(instance: Instance, action: "Start" | "Stop" | "Restart") {
-    setInstances((current) => current.map((item) => item.id === instance.id
-      ? { ...item, status: action === "Stop" ? "Stopped" : "Running" as InstanceStatus, cpu: action === "Stop" ? 0 : item.cpu }
-      : item));
-    toast(action + " request queued", instance.name + " · Demo mode only — no real server was changed.");
-  }
-
-  function performPower(action: "Start" | "Stop" | "Restart") {
-    if (selected) performInstancePower(selected, action);
-  }
-
-  function createInstance(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const planDetails = newPlan === "Performance M" ? { vcpu: 8, ram: 16, disk: 160 } : newPlan === "Compute XS" ? { vcpu: 2, ram: 4, disk: 50 } : { vcpu: 4, ram: 8, disk: 80 };
-    const instance: Instance = {
-      id: "ac-vm-" + (2050 + instances.length),
-      name: newName.trim().toLowerCase().replaceAll(" ", "-"),
-      hostname: newName.trim().toLowerCase().replaceAll(" ", "-") + "-01",
-      ipv4: "Pending allocation",
-      region: newRegion,
-      image: "Ubuntu 24.04 LTS",
-      plan: newPlan,
-      ...planDetails,
-      status: "Provisioning",
-      cpu: 0, memory: 0, diskUsed: 0, uptime: "—", created: "Dec 14, 2026",
-    };
-    setInstances((current) => [instance, ...current]);
-    setSelectedId(instance.id);
-    setShowCreate(false);
-    setNewName("");
-    go("instances");
-    toast("Instance request created", "This is a local UI demo. Connect the provisioning API to create a real VPS.");
-  }
-
   if (!authReady) return <div className="login-screen"><div className="login-brand"><AureonMark large/><strong>Aureon Cloud</strong></div></div>;
   if (!currentUser) return <LoginScreen needsSetup={accounts.length === 0} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
 
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
     const Icon = item.icon;
-    const active = view === item.id || (view === "instance" && item.id === "instances");
+    const active = view === item.id;
     return <button key={item.id} className={"nav-item " + (active ? "active" : "")} onClick={() => go(item.id)}><Icon size={18} /><span>{item.label}</span>{item.id === "support" && <span className="nav-count">2</span>}</button>;
   }
 
@@ -321,32 +251,17 @@ export default function App() {
 
         <div className="content-area">
           {view === "overview" && <Overview onNavigate={go} />}
-          {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} onPower={performInstancePower} />}
           {view === "minecraft" && <MinecraftHub onToast={toast} />}
           {view === "admin" && hasPermission(currentUser, "admin.access") && <AdminPanel currentUser={currentUser} accounts={accounts} onAccountsChanged={handleAccountsChanged} onToast={toast} />}
           {view === "gameServers" && <GameServersPage onOpen={() => go("minecraft")} />}
           {view === "affiliates" && <AffiliatesPage onToast={toast} />}
-          {view === "instance" && selected && <InstancePage instance={selected} onBack={() => go("instances")} onPower={performPower} onToast={toast} />}
           {view === "networks" && <NetworksPage onToast={toast} />}
           {view === "billing" && <BillingPage onToast={toast} />}
           {view === "support" && <SupportPage onToast={toast} />}
-          {view === "nodes" && <NodesPage onToast={toast} />}
-          {view === "customers" && <CustomersPage onToast={toast} />}
           {view === "settings" && <SettingsPage onToast={toast} />}
           <footer className="footer"><span>© 2026 Aureon Cloud · Minecraft Hosting</span><span><i className="footer-status" /> Game hosting services <span className="footer-sep">·</span> Panel v0.2.0</span></footer>
         </div>
       </main>
-
-      {showCreate && <Modal title="Deploy a new instance" subtitle="Choose a name, region and compute plan to get started." onClose={() => setShowCreate(false)}>
-        <form className="create-form" onSubmit={createInstance}>
-          <label>Instance name<input required minLength={3} maxLength={32} value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="e.g. production-api" /></label>
-          <div className="form-grid"><label>Region<select value={newRegion} onChange={(event) => setNewRegion(event.target.value)}><option>Mumbai, IN</option><option>Delhi, IN</option><option>Bengaluru, IN</option></select></label><label>Operating system<select defaultValue="Ubuntu 24.04 LTS"><option>Ubuntu 24.04 LTS</option><option>Debian 12</option><option>Ubuntu 22.04 LTS</option></select></label></div>
-          <label>Compute plan<select value={newPlan} onChange={(event) => setNewPlan(event.target.value)}><option>Compute XS</option><option>Compute S</option><option>Performance M</option></select></label>
-          <div className="plan-summary"><span><Cpu size={15} />{newPlan === "Performance M" ? "8 vCPU" : newPlan === "Compute XS" ? "2 vCPU" : "4 vCPU"}</span><span><Database size={15} />{newPlan === "Performance M" ? "16 GB RAM" : newPlan === "Compute XS" ? "4 GB RAM" : "8 GB RAM"}</span><span><HardDrive size={15} />{newPlan === "Performance M" ? "160 GB NVMe" : newPlan === "Compute XS" ? "50 GB NVMe" : "80 GB NVMe"}</span></div>
-          <div className="modal-actions"><button type="button" className="button button-ghost" onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="button button-primary"><Zap size={15} /> Create instance</button></div>
-          <p className="demo-note"><AlertCircle size={13} /> Demo only: this adds a sample record locally, not a real VPS.</p>
-        </form>
-      </Modal>}
 
       {notice && <div className="toast"><div className="toast-check"><Check size={16} /></div><div><strong>{notice.title}</strong>{notice.message && <span>{notice.message}</span>}</div><button aria-label="Dismiss notification" onClick={() => setNotice(null)}><X size={15} /></button></div>}
     </div>
@@ -382,57 +297,6 @@ function Overview({ onNavigate }: { onNavigate: (view: View) => void }) {
       </section>
     </div>
   </>;
-}
-
-function InstancesPage({ instances, query, setQuery, statusFilter, setStatusFilter, onCreate, onOpen, onPower }: {
-  instances: Instance[];
-  query: string;
-  setQuery: (value: string) => void;
-  statusFilter: string;
-  setStatusFilter: (value: string) => void;
-  onCreate: () => void;
-  onOpen: (instance: Instance) => void;
-  onPower: (instance: Instance, action: "Start" | "Stop" | "Restart") => void;
-}) {
-  return <>
-    <PageHeading eyebrow="HOSTING / VPS" title="VPS Hosting" description="Deploy and manage your virtual private servers." action={<button className="button button-primary" onClick={onCreate}><Plus size={16} /> Create VPS</button>} />
-    <section className="panel full-panel vps-inventory-panel">
-      <div className="toolbar"><label className="table-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search VPS..." /></label><div className="toolbar-actions"><select className="filter-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All statuses</option><option>Running</option><option>Stopped</option><option>Provisioning</option><option>Suspended</option></select><button className="button button-ghost button-small" onClick={() => { setQuery(""); setStatusFilter("All statuses"); }}><Filter size={14} /> Reset</button></div></div>
-      <div className="vps-instance-list">
-        {instances.map((instance) => <article className="vps-instance-row" key={instance.id}>
-          <button className="vps-instance-main" onClick={() => onOpen(instance)}>
-            <span className="vps-instance-icon"><Server size={19}/></span>
-            <span className="vps-instance-title"><strong>{instance.name}</strong><small>{instance.image} · {instance.vcpu} vCPU · {instance.ram} GB RAM</small><em className="mono">{instance.ipv4}</em></span>
-          </button>
-          <StatusPill status={instance.status}/>
-          <div className="vps-resource"><span>CPU <strong>{instance.cpu}%</strong></span><UsageBar value={instance.cpu}/></div>
-          <div className="vps-resource"><span>RAM <strong>{Math.round(instance.ram * instance.memory / 100 * 10) / 10} / {instance.ram} GB</strong></span><UsageBar value={instance.memory} color="green"/></div>
-          <div className="vps-resource"><span>Disk <strong>{Math.round(instance.disk * instance.diskUsed / 100)} / {instance.disk} GB</strong></span><UsageBar value={instance.diskUsed} color="orange"/></div>
-          <div className="vps-row-actions">
-            <button className="vps-action" title={instance.status === "Running" ? "Stop VPS" : "Start VPS"} onClick={() => onPower(instance, instance.status === "Running" ? "Stop" : "Start")}>{instance.status === "Running" ? <Power size={14}/> : <Play size={14}/>}</button>
-            <button className="vps-action" title="Restart VPS" onClick={() => onPower(instance, "Restart")}><RefreshCw size={14}/></button>
-            <button className="vps-action" title="Open VPS details" onClick={() => onOpen(instance)}><ChevronRight size={15}/></button>
-          </div>
-        </article>)}
-        {instances.length === 0 && <div className="empty-state"><Search size={24}/><strong>No VPS found</strong><p>Try a different search or status filter.</p></div>}
-      </div>
-      <div className="table-foot"><span>Showing {instances.length} VPS instance{instances.length === 1 ? "" : "s"}</span><span>Sample data · live metrics require node integration</span></div>
-    </section>
-  </>;
-}
-function InstancePage({ instance, onBack, onPower, onToast }: { instance: Instance; onBack: () => void; onPower: (action: "Start" | "Stop" | "Restart") => void; onToast: (title: string, message?: string) => void }) {
-  const [tab, setTab] = useState("Overview");
-  return <>
-    <button className="back-link" onClick={onBack}><ChevronLeft size={15} /> Back to instances</button>
-    <PageHeading eyebrow={"INSTANCE / " + instance.id.toUpperCase()} title={instance.name} description={instance.hostname + " · " + instance.region} action={<StatusPill status={instance.status} />} />
-    <div className="instance-hero panel"><div className="instance-hero-main"><span className="large-server-icon"><Server size={24} /></span><div><span className="eyebrow">PUBLIC IPV4</span><strong className="ip-address">{instance.ipv4}</strong><span className="instance-meta">{instance.image} <i /> Created {instance.created}</span></div></div><div className="power-actions"><button className="button button-ghost" onClick={() => onPower("Start")}><Power size={14} /> Start</button><button className="button button-ghost" onClick={() => onPower("Restart")}><RefreshCw size={14} /> Restart</button><button className="button button-danger" onClick={() => onPower("Stop")}><Power size={14} /> Stop</button></div></div>
-    <div className="tabs-row">{["Overview", "Metrics", "Networking", "Backups", "Settings"].map((item) => <button key={item} className={tab === item ? "tab active" : "tab"} onClick={() => setTab(item)}>{item}</button>)}</div>
-    {tab === "Overview" || tab === "Metrics" ? <><div className="metric-grid three-metrics"><MetricCard title="CPU usage" value={instance.cpu + "%"} detail={instance.vcpu + " vCPU allocated"} icon={Cpu} /><MetricCard title="Memory usage" value={instance.memory + "%"} detail={instance.ram + " GB allocated"} icon={Database} /><MetricCard title="Disk usage" value={instance.diskUsed + "%"} detail={instance.disk + " GB NVMe"} icon={HardDrive} /></div><div className="instance-info-grid"><section className="panel detail-panel"><div className="panel-heading"><div><h2>Instance details</h2><p>Configuration and location</p></div></div><div className="detail-grid"><Detail label="Instance ID" value={instance.id} mono /><Detail label="Hostname" value={instance.hostname} /><Detail label="Operating system" value={instance.image} /><Detail label="Region" value={instance.region} /><Detail label="Compute plan" value={instance.plan} /><Detail label="Uptime" value={instance.uptime} /></div></section><section className="panel detail-panel"><div className="panel-heading"><div><h2>Resource allocation</h2><p>Current capacity and usage</p></div></div><div className="allocation-list"><div><span><Cpu size={15} /> CPU</span><strong>{instance.cpu}% <small>of {instance.vcpu} vCPU</small></strong><UsageBar value={instance.cpu} /></div><div><span><Database size={15} /> Memory</span><strong>{instance.memory}% <small>of {instance.ram} GB</small></strong><UsageBar value={instance.memory} color="green" /></div><div><span><HardDrive size={15} /> Storage</span><strong>{instance.diskUsed}% <small>of {instance.disk} GB</small></strong><UsageBar value={instance.diskUsed} color="orange" /></div></div></section></div></> : <section className="panel placeholder-panel"><div className="placeholder-icon"><TerminalSquare size={24} /></div><h2>{tab} workspace</h2><p>This area is ready for the {tab.toLowerCase()} API integration. Live actions are not connected in this prototype.</p><button className="button button-ghost" onClick={() => onToast(tab + " is not connected yet", "This page will be enabled in a later backend phase.")}>Learn more <ArrowUpRight size={14} /></button></section>}
-  </>;
-}
-
-function Detail({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
-  return <div className="detail-item"><span>{label}</span><strong className={mono ? "mono" : ""}>{value}</strong></div>;
 }
 
 function NetworksPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
@@ -506,15 +370,6 @@ function AffiliatesPage({ onToast }: { onToast: (title: string, message?: string
     <div className="metric-grid three-metrics"><MetricCard title="Referral clicks" value="128" detail="Sample tracking data" icon={Activity}/><MetricCard title="Signups" value="14" detail="Referred customers" icon={Users}/><MetricCard title="Earned credits" value="₹1,250" detail="Demo balance" icon={Wallet}/></div>
     <section className="panel affiliate-panel"><div className="panel-heading"><div><h2>How referrals work</h2><p>Simple steps to share Aureon Cloud</p></div></div><div className="affiliate-steps"><div><b>01</b><strong>Share your link</strong><span>Send your referral link to friends.</span></div><div><b>02</b><strong>They get started</strong><span>They sign up and order a hosting service.</span></div><div><b>03</b><strong>Earn credits</strong><span>Eligible referrals add credits to your account.</span></div></div><p className="billing-demo-foot"><AlertCircle size={13}/> Affiliate tracking and credit payouts are not connected to a backend.</p></section>
   </>;
-}
-
-function NodesPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
-  return <><PageHeading eyebrow="ADMINISTRATION" title="Infrastructure" description="Monitor compute nodes, capacity and virtualization health." action={<button className="button button-primary" onClick={() => onToast("Register node", "Node enrollment will be available after the authenticated agent is implemented.")}><Plus size={15} /> Add node</button>} /><div className="metric-grid three-metrics"><MetricCard title="Total nodes" value="03" detail="Across 3 regions" icon={Layers3} /><MetricCard title="Allocated instances" value="51 / 80" detail="63.7% fleet density" icon={Server} /><MetricCard title="Fleet availability" value="99.98%" detail="Last 30 days" icon={Gauge} change="+0.02%" /></div><section className="panel full-panel"><div className="panel-heading"><div><h2>Compute nodes</h2><p>Incus virtualization cluster overview</p></div><span className="health-tag"><i /> Cluster healthy</span></div><div className="node-list">{nodes.map((node) => <div className="node-card" key={node.name}><div className="node-title"><div className="node-icon"><Database size={18} /></div><div><strong>{node.name}</strong><small>{node.location} <i /> {node.hypervisor}</small></div><StatusPill status={node.status} /></div><div className="node-load"><div><span>CPU</span><strong>{node.cpu}%</strong><UsageBar value={node.cpu} /></div><div><span>Memory</span><strong>{node.memory}%</strong><UsageBar value={node.memory} color="green" /></div><div><span>Storage</span><strong>{node.disk}%</strong><UsageBar value={node.disk} color="orange" /></div><div className="node-capacity"><span>Instances</span><strong>{node.instances}</strong><button className="icon-button" onClick={() => onToast("Node details", "Node agent and live metrics are not connected in this prototype.")}><ArrowUpRight size={15} /></button></div></div></div>)}</div></section></>;
-}
-
-function CustomersPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
-  const customers = [{ name: "Rishav Yadav", email: "rishav@example.com", resources: "5 instances", balance: "₹3,499", status: "Active" }, { name: "Aarav Sharma", email: "aarav@example.com", resources: "3 instances", balance: "₹0", status: "Active" }, { name: "PixelForge Studio", email: "ops@pixelforge.example", resources: "8 instances", balance: "₹1,200", status: "Review" }];
-  return <><PageHeading eyebrow="ADMINISTRATION" title="Customers" description="Manage customer accounts, allocated resources and account status." action={<button className="button button-primary" onClick={() => onToast("Invite customer", "Customer invitations will be handled by the authentication service.")}><Plus size={15} /> Invite customer</button>} /><div className="metric-grid three-metrics"><MetricCard title="Total customers" value="248" detail="18 joined this month" icon={Users} /><MetricCard title="Active accounts" value="231" detail="93.1% of all customers" icon={ShieldCheck} /><MetricCard title="Monthly recurring revenue" value="₹4.8L" detail="Across active subscriptions" icon={TrendingUp} /></div><section className="panel full-panel"><div className="panel-heading"><div><h2>Customer directory</h2><p>Accounts with recent activity</p></div><button className="button button-ghost button-small" onClick={() => onToast("Customer export", "CSV export is not connected yet.")}><Download size={14} /> Export</button></div><div className="table-scroll"><table className="data-table"><thead><tr><th>CUSTOMER</th><th>RESOURCES</th><th>OUTSTANDING</th><th>STATUS</th><th /></tr></thead><tbody>{customers.map((customer) => <tr key={customer.email}><td><div className="customer-cell"><span>{customer.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span><div><strong>{customer.name}</strong><small>{customer.email}</small></div></div></td><td>{customer.resources}</td><td className="strong-cell">{customer.balance}</td><td><StatusPill status={customer.status} /></td><td><IconButton label="Customer options" onClick={() => onToast(customer.name, "Customer profile actions will be connected to the admin API.")}><MoreHorizontal size={16} /></IconButton></td></tr>)}</tbody></table></div></section></>;
 }
 
 function SettingsPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
