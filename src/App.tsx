@@ -184,6 +184,7 @@ export default function App() {
   }
 
   function signOut() {
+    void fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     clearSession();
     clearStoredBridgeToken();
     setCurrentUser(null);
