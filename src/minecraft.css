@@ -51,7 +51,7 @@
 .mc-selected-card { padding:17px; }
 .mc-selected-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
 .mc-selected-head h2 { margin:0 0 5px; font: 600 16px "Plus Jakarta Sans"; }
-.mc-address { color:#8f9cb6; font: 13.5px ui-monospace,monospace; }
+.mc-address { color:#8f9cb6; font: 13.5px "JetBrains Mono",ui-monospace,monospace; }
 .mc-selected-head .mc-eyebrow { margin-bottom:6px; font-size:12.5px; }
 .mc-server-art { height:110px; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; margin:16px 0 13px; border:1px solid rgba(150,135,255,.16); border-radius:9px; background:radial-gradient(ellipse at 50% 100%,rgba(114,93,230,.28),transparent 68%),linear-gradient(130deg,#182642,#10182b); }
 .mc-world-grid { position:absolute; inset:0; opacity:.25; background-image:linear-gradient(rgba(166,153,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(166,153,255,.18) 1px,transparent 1px); background-size:23px 23px; transform:perspective(170px) rotateX(35deg) scale(1.35); transform-origin:bottom; }
@@ -92,11 +92,11 @@
 .mc-console-top > span { display:flex; align-items:center; gap:6px; color:#8c9ab4; font-size:12.5px; font-weight:700; letter-spacing:.7px; }
 .mc-console-top > span i { width:5px; height:5px; border-radius:50%; background:#ffb86b; }
 .mc-console-top button { display:flex; align-items:center; gap:5px; padding:0; color:#9fabe1; border:0; background:none; font-size:12.5px; }
-.mc-console-output { height:240px; overflow:auto; padding:12px; color:#9fb6b0; border:1px solid rgba(153,171,210,.1); border-radius:8px; background:#080e19; font: 13.5px/1.8 ui-monospace,SFMono-Regular,monospace; }
+.mc-console-output { height:240px; overflow:auto; padding:12px; color:#9fb6b0; border:1px solid rgba(153,171,210,.1); border-radius:8px; background:#080e19; font: 13.5px/1.8 ui-monospace,"JetBrains Mono",SFMono-Regular,monospace; }
 .mc-console-output .dim-line { color:#8a91a7; }
 .mc-console-input { display:flex; align-items:center; gap:9px; margin-top:9px; padding:7px 8px; border:1px solid var(--mc-line); border-radius:8px; background:rgba(255,255,255,.02); }
-.mc-console-input > span { color:#9d92ff; font: 600 14.5px ui-monospace,monospace; }
-.mc-console-input input { min-width:0; flex:1; color:#dce4f4; border:0; outline:0; background:transparent; font: 13.5px ui-monospace,monospace; }
+.mc-console-input > span { color:#9d92ff; font: 600 14.5px "JetBrains Mono",ui-monospace,monospace; }
+.mc-console-input input { min-width:0; flex:1; color:#dce4f4; border:0; outline:0; background:transparent; font: 13.5px "JetBrains Mono",ui-monospace,monospace; }
 .mc-console-input button { display:flex; align-items:center; gap:5px; padding:7px 9px; color:white; border:0; border-radius:6px; background:#7163df; font-size:12.5px; }
 .mc-demo-note { display:flex; align-items:center; gap:6px; margin:10px 0 0; color:#caa36f; font-size:12.5px; }
 .mc-search.narrow { flex:0 0 190px; }
@@ -105,7 +105,7 @@
 .mc-player-avatar { width:31px; height:31px; display:grid; place-items:center; color:#c1b8ff; border-radius:8px; background:linear-gradient(145deg,#514a87,#273552); font: 600 15px "Plus Jakarta Sans"; }
 .mc-player-name,.mc-backup-row > div:nth-child(2),.mc-schedule-list > div > div { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
 .mc-player-name strong,.mc-backup-row strong,.mc-schedule-list strong { color:#dfe5f3; font-size:13.5px; }
-.mc-player-name small,.mc-backup-row small,.mc-schedule-list small { overflow:hidden; color:#7886a1; font: 12.5px ui-monospace,monospace; text-overflow:ellipsis; }
+.mc-player-name small,.mc-backup-row small,.mc-schedule-list small { overflow:hidden; color:#7886a1; font: 12.5px "JetBrains Mono",ui-monospace,monospace; text-overflow:ellipsis; }
 .mc-ping { display:inline-flex; align-items:center; gap:5px; color:#5bd8a8; font-size:12.5px; }
 .mc-player-time { color:#8693ac; font-size:12.5px; }
 .mc-mini-btn { padding:6px 8px; color:#b5adff; border:1px solid rgba(153,140,255,.16); border-radius:6px; background:rgba(139,124,255,.06); font-size:12.5px; }
