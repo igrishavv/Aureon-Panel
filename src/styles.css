@@ -582,3 +582,73 @@ tbody tr:last-child td { border-bottom: 0; }
   .vps-resource:nth-of-type(4) { display:flex; }
   .vps-row-actions { grid-column:1 / -1; justify-content:flex-end; }
 }
+
+
+/* Aureone animated ambient background — subtle violet ribbons and slow aurora drift */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+.main-shell {
+  position: relative;
+  z-index: 1;
+}
+.sidebar {
+  z-index: 20;
+}
+.app-shell::before,
+.app-shell::after {
+  content: "";
+  position: fixed;
+  inset: -18%;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+  will-change: transform, background-position, opacity;
+}
+.app-shell::before {
+  opacity: .72;
+  filter: blur(34px);
+  background:
+    radial-gradient(ellipse at 17% 23%, rgba(111, 67, 233, .22) 0%, transparent 29%),
+    radial-gradient(ellipse at 83% 62%, rgba(137, 62, 238, .17) 0%, transparent 26%),
+    radial-gradient(ellipse at 48% 96%, rgba(77, 48, 190, .16) 0%, transparent 30%);
+  animation: aureone-aurora-drift 30s ease-in-out infinite alternate;
+}
+.app-shell::after {
+  opacity: .58;
+  filter: blur(13px);
+  background:
+    radial-gradient(ellipse 58% 22% at 3% 79%, transparent 59%, rgba(140, 93, 255, .19) 60%, rgba(140, 93, 255, .055) 61%, transparent 64%),
+    radial-gradient(ellipse 54% 21% at 97% 20%, transparent 59%, rgba(111, 72, 231, .17) 60%, rgba(111, 72, 231, .045) 61%, transparent 64%);
+  animation: aureone-ribbon-drift 38s ease-in-out infinite alternate;
+}
+@keyframes aureone-aurora-drift {
+  0% { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  50% { transform: translate3d(1%, 1.2%, 0) scale(1.035); }
+  100% { transform: translate3d(2%, -1.5%, 0) scale(1.07); }
+}
+@keyframes aureone-ribbon-drift {
+  0% { transform: translate3d(1%, 0, 0) rotate(-1deg) scale(1); }
+  50% { transform: translate3d(-1%, 1.2%, 0) rotate(.6deg) scale(1.025); }
+  100% { transform: translate3d(1.5%, -1%, 0) rotate(1.2deg) scale(1.05); }
+}
+.login-orb {
+  animation: aureone-login-orb-float 25s ease-in-out infinite alternate;
+}
+.login-orb.orb-two {
+  animation-duration: 31s;
+  animation-direction: alternate-reverse;
+}
+@keyframes aureone-login-orb-float {
+  0% { transform: translate3d(-10px, 8px, 0) scale(.96); opacity: .12; }
+  100% { transform: translate3d(30px, -22px, 0) scale(1.12); opacity: .24; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before,
+  .app-shell::after,
+  .login-orb {
+    animation: none !important;
+    transform: none !important;
+  }
+}
