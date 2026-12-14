@@ -168,14 +168,14 @@ tbody tr:last-child td { border-bottom: 0; }
 .instance-icon { width: 29px; height: 29px; display: grid; place-items: center; flex: 0 0 auto; color: #aa9fff; background: rgba(139,124,255,.1); border-radius: 8px; }
 .instance-cell > span:last-child { display: flex; flex-direction: column; gap: 3px; }
 .instance-cell strong { color: #e0e5f2; font-size: 13.5px; font-weight: 600; }
-.instance-cell small { color: #74819d; font: 12.5px ui-monospace, monospace; }
+.instance-cell small { color: #74819d; font: 12.5px "JetBrains Mono", ui-monospace, monospace; }
 .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 5px; color: #9ba8bf; background: rgba(153,171,210,.08); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .status-dot { width: 5px; height: 5px; border-radius: 50%; background: #8794ad; }
 .status-pill.running, .status-pill.active, .status-pill.paid, .status-pill.healthy { color: #55d7a6; background: rgba(72,214,160,.09); }.status-pill.running .status-dot, .status-pill.active .status-dot, .status-pill.paid .status-dot, .status-pill.healthy .status-dot { background: #55d7a6; }
 .status-pill.stopped, .status-pill.available, .status-pill.resolved { color: #9eacc7; background: rgba(153,171,210,.08); }
 .status-pill.provisioning, .status-pill.due, .status-pill.awaiting-reply, .status-pill.attention, .status-pill.review { color: #ffc17f; background: rgba(255,184,107,.1); }.status-pill.provisioning .status-dot, .status-pill.due .status-dot, .status-pill.awaiting-reply .status-dot, .status-pill.attention .status-dot, .status-pill.review .status-dot { background: #ffb86b; }
 .status-pill.suspended, .status-pill.open, .status-pill.not-enabled { color: #ff929a; background: rgba(255,115,125,.09); }.status-pill.suspended .status-dot, .status-pill.open .status-dot, .status-pill.not-enabled .status-dot { background: #ff737d; }
-.mono { color: #aeb9d0; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12.5px; }
+.mono { color: #aeb9d0; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; font-size: 12.5px; }
 .resource-inline { display: inline-flex; align-items: center; gap: 6px; color: #9ca9c2; font-size: 12.5px; }
 .resource-inline i { width: 3px; height: 3px; background: #60708e; border-radius: 50%; }
 .row-arrow { color: #677591; }
