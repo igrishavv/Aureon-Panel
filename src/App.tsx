@@ -28,7 +28,7 @@ const navManagement: { id: View; label: string; icon: typeof Home }[] = [
   { id: "affiliates", label: "Affiliates", icon: Users },
 ];
 
-function AureoneMark({ large = false }: { large?: boolean }) {
+function AureonMark({ large = false }: { large?: boolean }) {
   return <span className={large ? "aureone-mark large" : "aureone-mark"}>
     <img src="/aureon-logo.png" alt="Aureon Cloud" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
   </span>;
@@ -125,7 +125,7 @@ function LoginScreen({
   return <div className="login-screen">
     <div className="login-orb orb-one" /><div className="login-orb orb-two" />
     <div className="login-card">
-      <div className="login-brand"><AureoneMark large /><strong>Aureon Cloud</strong></div>
+      <div className="login-brand"><AureonMark large /><strong>Aureon Cloud</strong></div>
       <div className="login-heading"><h1>{setupMode ? "Create Super Admin" : "Welcome Back"}</h1><p>{setupMode ? "Set up the first administrator for this browser." : "Sign in to your Aureon Cloud account."}</p></div>
       <form onSubmit={submit}>
         {setupMode && <label className="login-field"><span>Full Name</span><Users size={15}/><input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} placeholder="Your name"/></label>}
@@ -283,7 +283,7 @@ export default function App() {
     toast("Instance request created", "This is a local UI demo. Connect the provisioning API to create a real VPS.");
   }
 
-  if (!authReady) return <div className="login-screen"><div className="login-brand"><AureoneMark large/><strong>Aureon Cloud</strong></div></div>;
+  if (!authReady) return <div className="login-screen"><div className="login-brand"><AureonMark large/><strong>Aureon Cloud</strong></div></div>;
   if (!currentUser) return <LoginScreen needsSetup={accounts.length === 0} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
 
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
@@ -297,7 +297,7 @@ export default function App() {
       {showMobileNav && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setShowMobileNav(false)} />}
       <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "")}>
         <div className="brand-row">
-          <AureoneMark />
+          <AureonMark />
           <div className="brand-copy"><strong>Aureon Cloud</strong><small>YOUR CLOUD CONTROL PLANE</small></div>
           <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
         </div>
@@ -485,7 +485,7 @@ function AffiliatesPage({ onToast }: { onToast: (title: string, message?: string
     <PageHeading eyebrow="MANAGEMENT / AFFILIATES" title="Affiliate Program" description="Share Aureon Cloud and track your referral activity." action={<button className="button button-primary" onClick={() => onToast("Affiliate link copied", "Referral tracking is a frontend demo and is not active yet.")}><Copy size={14}/> Copy referral link</button>}/>
     <div className="affiliate-hero"><div><span className="eyebrow">YOUR REFERRAL CODE</span><strong>AUREON-RISHAV</strong><p>Invite friends and earn account credits when they join.</p></div><div className="affiliate-glyph"><Users size={58}/></div></div>
     <div className="metric-grid three-metrics"><MetricCard title="Referral clicks" value="128" detail="Sample tracking data" icon={Activity}/><MetricCard title="Signups" value="14" detail="Referred customers" icon={Users}/><MetricCard title="Earned credits" value="₹1,250" detail="Demo balance" icon={Wallet}/></div>
-    <section className="panel affiliate-panel"><div className="panel-heading"><div><h2>How referrals work</h2><p>Simple steps to share Aureone</p></div></div><div className="affiliate-steps"><div><b>01</b><strong>Share your link</strong><span>Send your referral link to friends.</span></div><div><b>02</b><strong>They get started</strong><span>They sign up and order a hosting service.</span></div><div><b>03</b><strong>Earn credits</strong><span>Eligible referrals add credits to your account.</span></div></div><p className="billing-demo-foot"><AlertCircle size={13}/> Affiliate tracking and credit payouts are not connected to a backend.</p></section>
+    <section className="panel affiliate-panel"><div className="panel-heading"><div><h2>How referrals work</h2><p>Simple steps to share Aureon Cloud</p></div></div><div className="affiliate-steps"><div><b>01</b><strong>Share your link</strong><span>Send your referral link to friends.</span></div><div><b>02</b><strong>They get started</strong><span>They sign up and order a hosting service.</span></div><div><b>03</b><strong>Earn credits</strong><span>Eligible referrals add credits to your account.</span></div></div><p className="billing-demo-foot"><AlertCircle size={13}/> Affiliate tracking and credit payouts are not connected to a backend.</p></section>
   </>;
 }
 
@@ -499,5 +499,5 @@ function CustomersPage({ onToast }: { onToast: (title: string, message?: string)
 }
 
 function SettingsPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
-  return <><PageHeading eyebrow="PREFERENCES" title="Settings" description="Manage your workspace preferences and account security." /><div className="settings-layout"><section className="panel settings-panel"><div className="panel-heading"><div><h2>Workspace profile</h2><p>Basic workspace information</p></div></div><div className="settings-field"><label>Workspace name</label><input defaultValue="Aureon Cloud" /></div><div className="settings-field"><label>Primary contact</label><input defaultValue="Rishav Yadav" /></div><div className="settings-field"><label>Contact email</label><input defaultValue="rishav@example.com" /></div><button className="button button-primary" onClick={() => onToast("Settings saved", "Changes are local to this prototype.")}>Save changes <Check size={15} /></button></section><section className="panel settings-panel"><div className="panel-heading"><div><h2>Security</h2><p>Protect your Aureone account</p></div></div><div className="setting-row"><div className="setting-icon"><KeyRound size={17} /></div><div><strong>Two-factor authentication</strong><small>Add another layer of account protection</small></div><StatusPill status="Not enabled" /></div><div className="setting-row"><div className="setting-icon"><ShieldCheck size={17} /></div><div><strong>Active sessions</strong><small>Review devices signed into your account</small></div><button className="text-link" onClick={() => onToast("Session manager", "Session management will be connected to authentication.")}>Manage <ArrowUpRight size={13} /></button></div><div className="setting-row"><div className="setting-icon"><Bell size={17} /></div><div><strong>Notifications</strong><small>Billing, infrastructure and security alerts</small></div><button className="text-link" onClick={() => onToast("Notification preferences", "Notification preferences are coming soon.")}>Configure <ArrowUpRight size={13} /></button></div></section></div></>;
+  return <><PageHeading eyebrow="PREFERENCES" title="Settings" description="Manage your workspace preferences and account security." /><div className="settings-layout"><section className="panel settings-panel"><div className="panel-heading"><div><h2>Workspace profile</h2><p>Basic workspace information</p></div></div><div className="settings-field"><label>Workspace name</label><input defaultValue="Aureon Cloud" /></div><div className="settings-field"><label>Primary contact</label><input defaultValue="Rishav Yadav" /></div><div className="settings-field"><label>Contact email</label><input defaultValue="rishav@example.com" /></div><button className="button button-primary" onClick={() => onToast("Settings saved", "Changes are local to this prototype.")}>Save changes <Check size={15} /></button></section><section className="panel settings-panel"><div className="panel-heading"><div><h2>Security</h2><p>Protect your Aureon Cloud account</p></div></div><div className="setting-row"><div className="setting-icon"><KeyRound size={17} /></div><div><strong>Two-factor authentication</strong><small>Add another layer of account protection</small></div><StatusPill status="Not enabled" /></div><div className="setting-row"><div className="setting-icon"><ShieldCheck size={17} /></div><div><strong>Active sessions</strong><small>Review devices signed into your account</small></div><button className="text-link" onClick={() => onToast("Session manager", "Session management will be connected to authentication.")}>Manage <ArrowUpRight size={13} /></button></div><div className="setting-row"><div className="setting-icon"><Bell size={17} /></div><div><strong>Notifications</strong><small>Billing, infrastructure and security alerts</small></div><button className="text-link" onClick={() => onToast("Notification preferences", "Notification preferences are coming soon.")}>Configure <ArrowUpRight size={13} /></button></div></section></div></>;
 }
