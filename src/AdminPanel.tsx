@@ -7,7 +7,7 @@ import {
 import { initialInstances, nodes, tickets } from "./data";
 import {
   createAccountRecord, getEffectivePermissions, hasPermission, loadAccounts,
-  PERMISSIONS, ROLE_DEFINITIONS, saveAccounts, sha256Hex, updateAccountPermission,
+  PERMISSIONS, ROLE_DEFINITIONS, saveAccounts, updateAccountPermission,
   type AuthAccount, type Permission, type Role,
 } from "./permissions";
 import "./admin.css";
@@ -86,7 +86,7 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
       setFormError("An account with this email already exists.");
       return;
     }
-    const created = createAccountRecord(userName, email, sha256Hex(userPassword), userRole);
+    const created = createAccountRecord(userName, email, userPassword, userRole);
     const next = [...accounts, created];
     saveAccounts(next);
     onAccountsChanged(next);
