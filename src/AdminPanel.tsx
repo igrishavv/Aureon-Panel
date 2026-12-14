@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import {
   Activity, AlertTriangle, Check, CircleDollarSign,
-  FileText, LifeBuoy, LockKeyhole, Plus, Server,
+  FileText, Gamepad2, LifeBuoy, LockKeyhole, Plus, Server,
   ShieldCheck, Ticket, Users, X,
 } from "lucide-react";
 import { nodes, tickets } from "./data";
