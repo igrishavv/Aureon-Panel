@@ -15,6 +15,20 @@ A Minecraft-only hosting control panel for Minecraft Java, modded servers and Ve
 - Pterodactyl connection state and manual refresh.
 - Permission-filtered Admin Panel with fleet list, node identifiers visible to the API account, local user/role controls, billing and ticket sections.
 
+## Secure account setup and deployment
+
+Authentication is handled by the Node API, not browser storage. Passwords are stored as salted scrypt hashes; the browser receives only an HttpOnly, SameSite=Strict session cookie. User records are persisted under `AUREON_DATA_DIR` (default `./data`) with restrictive directory/file permissions. Sessions expire after 8 hours and are invalidated when the API process restarts.
+
+1. Generate a one-time setup secret: `openssl rand -hex 32`.
+2. Set `AUREON_SETUP_SECRET` in the VPS `.env` before starting the API. Keep it private; never put it in Vite variables or source control.
+3. Start the API and open the panel. The initial setup screen requires this secret, a valid email and a password of at least 12 characters. The server allows exactly one initial Super Admin setup; subsequent attempts are rejected.
+4. After the first administrator is created, remove `AUREON_SETUP_SECRET` from `.env` and restart the API. The setup endpoint remains permanently closed because setup state is stored in the server database.
+5. Create additional Customer or Support Moderator accounts only through the authenticated server endpoint; public registration is disabled.
+
+The browser no longer stores the shared Pterodactyl bridge token. Minecraft bridge requests use the server-managed session cookie and the bridge enforces authentication and permission checks. Customer requests are deliberately denied until explicit per-user Minecraft server ownership mapping is configured; this prevents exposing the shared Pterodactyl account's entire server inventory to every customer.
+
+**Important deployment note:** This hardening is an initial production-security baseline, not a complete multi-tenant hosting platform. Before onboarding customers, implement and test per-user server assignment, server-side authorization for every operation, audit logging, CSRF Origin validation, login rate limiting, backup/restore for the user database, and secure session persistence across API restarts.
+
 ## Pterodactyl integration setup (VPS)
 
 The API bridge runs on the Aureon VPS and keeps the Pterodactyl Client API key on the server. The browser never receives the Pterodactyl API key.
