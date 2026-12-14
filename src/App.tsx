@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
@@ -10,8 +10,10 @@ import {
 } from "lucide-react";
 import { initialInstances, nodes, tickets, type Instance, type InstanceStatus } from "./data";
 import MinecraftHub from "./MinecraftHub";
+import AdminPanel from "./AdminPanel";
+import { clearSession, createAccountRecord, hasPermission, loadAccounts, restoreSession, saveAccounts, saveSession, sha256Hex, type AuthAccount } from "./permissions";
 
-type View = "overview" | "instances" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "nodes" | "customers" | "settings" | "instance";
+type View = "overview" | "instances" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "nodes" | "customers" | "settings" | "instance" | "admin";
 type Notice = { title: string; message?: string };
 
 const navHosting: { id: View; label: string; icon: typeof Home }[] = [
@@ -27,12 +29,8 @@ const navManagement: { id: View; label: string; icon: typeof Home }[] = [
 ];
 
 function AureoneMark({ large = false }: { large?: boolean }) {
-  return <span className={large ? "aureone-mark large" : "aureone-mark"} aria-hidden="true">
-    <svg viewBox="0 0 40 40" role="img">
-      <path d="M4 32 16.2 7.1c1.6-3.2 5.1-3.2 6.8 0L36 32h-9.1L19.7 17.3 12.8 32H4Z" fill="url(#aureoneLogoGradient)" />
-      <path d="m18.2 32 5.1-10.4 5.1 10.4h-10.2Z" fill="#c6bcff" opacity=".96" />
-      <defs><linearGradient id="aureoneLogoGradient" x1="5" y1="5" x2="35" y2="34"><stop stopColor="#c4baff"/><stop offset=".52" stopColor="#936fff"/><stop offset="1" stopColor="#613be0"/></linearGradient></defs>
-    </svg>
+  return <span className={large ? "aureone-mark large" : "aureone-mark"}>
+    <img src="/aureon-logo.png" alt="Aureon Cloud" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
   </span>;
 }
 
@@ -96,33 +94,66 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
 }
 
 
-function LoginScreen({ onSignIn, onNotify }: { onSignIn: () => void; onNotify: (title: string, message?: string) => void }) {
+function LoginScreen({
+  needsSetup, notice, onLogin, onBootstrap, onNotify,
+}: {
+  needsSetup: boolean;
+  notice: Notice | null;
+  onLogin: (email: string, password: string, remember: boolean) => { ok: boolean; message?: string };
+  onBootstrap: (name: string, email: string, password: string, remember: boolean) => { ok: boolean; message?: string };
+  onNotify: (title: string, message?: string) => void;
+}) {
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [setupMode] = useState(needsSetup);
+  const [error, setError] = useState("");
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const result = setupMode ? onBootstrap(name, email, password, remember) : onLogin(email, password, remember);
+    if (!result.ok) {
+      const message = result.message ?? "Unable to sign in. Check your details and try again.";
+      setError(message);
+      onNotify(setupMode ? "Admin setup failed" : "Login failed", message);
+    }
+  }
+
   return <div className="login-screen">
     <div className="login-orb orb-one" /><div className="login-orb orb-two" />
     <div className="login-card">
-      <div className="login-brand"><AureoneMark large /><strong>Aureone Panel</strong></div>
-      <div className="login-heading"><h1>Welcome Back</h1><p>Sign in to your account</p></div>
-      <form onSubmit={(event) => { event.preventDefault(); onSignIn(); onNotify("Preview session started", "Authentication is a visual prototype. Connect the auth API before production."); }}>
-        <label className="login-field"><span>Email Address</span><Mail size={15} /><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email Address" /></label>
-        <label className="login-field password-field"><span>Password</span><LockKeyhole size={15} /><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={15}/> : <Eye size={15}/>}</button></label>
-        <div className="login-options"><label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Remember me</label><button type="button" onClick={() => onNotify("Password reset", "Password recovery will be connected to the authentication service.")}>Forgot password?</button></div>
-        <button className="login-submit" type="submit">Sign In <ArrowUpRight size={15} /></button>
+      <div className="login-brand"><AureoneMark large /><strong>Aureon Cloud</strong></div>
+      <div className="login-heading"><h1>{setupMode ? "Create Super Admin" : "Welcome Back"}</h1><p>{setupMode ? "Set up the first administrator for this browser." : "Sign in to your Aureon Cloud account."}</p></div>
+      <form onSubmit={submit}>
+        {setupMode && <label className="login-field"><span>Full Name</span><Users size={15}/><input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} placeholder="Your name"/></label>}
+        <label className="login-field"><span>Email Address</span><Mail size={15}/><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email Address"/></label>
+        <label className="login-field password-field"><span>Password</span><LockKeyhole size={15}/><input type={showPassword ? "text" : "password"} autoComplete={setupMode ? "new-password" : "current-password"} required minLength={setupMode ? 10 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={setupMode ? "At least 10 characters" : "Password"}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={15}/> : <Eye size={15}/>}</button></label>
+        {error && <div className="login-error" role="alert"><AlertCircle size={15}/><span>{error}</span></div>}
+        <div className="login-options"><label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)}/> Remember me</label>{!setupMode && <button type="button" onClick={() => onNotify("Password reset", "Password recovery must be connected to a trusted authentication service.")}>Forgot password?</button>}</div>
+        <button className="login-submit" type="submit">{setupMode ? "Create Admin Account" : "Sign In"} <ArrowUpRight size={15}/></button>
       </form>
-      <div className="login-separator"><span>or continue with</span></div>
-      <div className="login-providers"><button type="button" onClick={() => onNotify("Discord login", "Discord OAuth is not connected yet.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7289da" d="M19.7 5.3A18.8 18.8 0 0 0 15 3.8l-.6 1.2a17.4 17.4 0 0 0-4.8 0L9 3.8a18.8 18.8 0 0 0-4.7 1.5C1.4 9.6.6 13.8 1 18a19 19 0 0 0 5.8 3l1.3-2.1-2-1 0-.1a13.5 13.5 0 0 0 11.8 0l-2 1 1.3 2.1a19 19 0 0 0 5.8-3c.5-4.9-.8-9-3.3-12.7ZM8.7 15.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>Discord</button><button type="button" onClick={() => onNotify("Google login", "Google OAuth is not connected yet.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.3Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.5 9.5 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.8 9.4 6 12 6Z"/></svg>Google</button></div>
-      <p className="login-register">Don't have an account? <button type="button" onClick={() => onNotify("Create account", "Customer registration will be connected to the authentication service.")}>Create Account</button></p>
-      <div className="login-demo-note"><ShieldCheck size={13} /> Preview mode · No credentials are sent anywhere</div>
+      {!setupMode && <>
+        <div className="login-separator"><span>or continue with</span></div>
+        <div className="login-providers">
+          <button type="button" onClick={() => onNotify("Discord login", "Discord OAuth is not connected yet.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7289da" d="M19.7 5.3A18.8 18.8 0 0 0 15 3.8l-.6 1.2a17.4 17.4 0 0 0-4.8 0L9 3.8a18.8 18.8 0 0 0-4.7 1.5C1.4 9.6.6 13.8 1 18a19 19 0 0 0 5.8 3l1.3-2.1-2-1 0-.1a13.5 13.5 0 0 0 11.8 0l-2 1 1.3 2.1a19 19 0 0 0 5.8-3c.5-4.9-.8-9-3.3-12.7ZM8.7 15.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>Discord</button>
+          <button type="button" onClick={() => onNotify("Google login", "Google OAuth is not connected yet.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.3Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.5 9.5 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.8 9.4 6 12 6Z"/></svg>Google</button>
+        </div>
+        <p className="login-register">Don't have an account? <button type="button" onClick={() => onNotify("Account creation", "Ask an administrator to create your Customer or Support Moderator account.")}>Contact Admin</button></p>
+      </>}
+      <div className="login-demo-note"><ShieldCheck size={13}/> Local prototype · credentials are stored in this browser only</div>
     </div>
-    <div className="login-footer">AUREONE CLOUD <span>·</span> YOUR INFRASTRUCTURE, SIMPLIFIED</div>
+    <div className="login-footer">AUREON CLOUD <span>·</span> ADMIN PORTAL</div>
+    {notice && <div className="toast login-toast"><div className="toast-check"><Check size={16}/></div><div><strong>{notice.title}</strong>{notice.message && <span>{notice.message}</span>}</div><button aria-label="Dismiss notification" onClick={() => onNotify("", "")}><X size={15}/></button></div>}
   </div>;
 }
 
 export default function App() {
-  const [authenticated, setAuthenticated] = useState(false);
+  const [accounts, setAccounts] = useState<AuthAccount[]>(() => loadAccounts());
+  const [currentUser, setCurrentUser] = useState<AuthAccount | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [view, setView] = useState<View>("overview");
   const [instances, setInstances] = useState<Instance[]>(initialInstances);
@@ -143,12 +174,71 @@ export default function App() {
     return matchesQuery && matchesStatus;
   }), [instances, query, statusFilter]);
 
+  useEffect(() => {
+    setCurrentUser(restoreSession(accounts));
+    setAuthReady(true);
+  }, []);
+
   function toast(title: string, message?: string) {
+    if (!title && !message) {
+      setNotice(null);
+      return;
+    }
     setNotice({ title, message });
-    window.setTimeout(() => setNotice(null), 3200);
+    window.setTimeout(() => setNotice(null), 3600);
+  }
+
+  function handleLogin(email: string, password: string, remember: boolean): { ok: boolean; message?: string } {
+    const account = accounts.find((item) => item.email === email.trim().toLowerCase());
+    if (!account || sha256Hex((account.passwordSalt ?? "") + password) !== account.passwordHash) {
+      return { ok: false, message: "Invalid email address or password." };
+    }
+    saveSession(account.email, remember);
+    setCurrentUser(account);
+    setShowAccountMenu(false);
+    setView("overview");
+    toast("Welcome to Aureon Cloud", "Signed in as " + account.name + ".");
+    return { ok: true };
+  }
+
+  function handleBootstrap(name: string, email: string, password: string, remember: boolean): { ok: boolean; message?: string } {
+    if (accounts.length > 0) return { ok: false, message: "An account already exists. Sign in instead." };
+    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 10) {
+      return { ok: false, message: "Enter your name, a valid email and a password of at least 10 characters." };
+    }
+    const account = createAccountRecord(name, email, password, "super_admin");
+    const next = [account];
+    saveAccounts(next);
+    setAccounts(next);
+    saveSession(account.email, remember);
+    setCurrentUser(account);
+    setView("overview");
+    toast("Super Admin created", "Your first Aureon Cloud administrator is ready.");
+    return { ok: true };
+  }
+
+  function handleAccountsChanged(next: AuthAccount[]) {
+    setAccounts(next);
+    if (currentUser) {
+      const refreshed = next.find((account) => account.id === currentUser.id) ?? null;
+      setCurrentUser(refreshed);
+      if (!refreshed || (view === "admin" && !hasPermission(refreshed, "admin.access"))) setView("overview");
+    }
+  }
+
+  function signOut() {
+    clearSession();
+    setCurrentUser(null);
+    setShowAccountMenu(false);
+    setView("overview");
+    toast("Signed out", "Your browser session has been cleared.");
   }
 
   function go(next: View) {
+    if (next === "admin" && !hasPermission(currentUser, "admin.access")) {
+      toast("Access denied", "Your account does not have Admin Panel permission.");
+      return;
+    }
     setView(next);
     setQuery("");
     setShowMobileNav(false);
@@ -193,7 +283,8 @@ export default function App() {
     toast("Instance request created", "This is a local UI demo. Connect the provisioning API to create a real VPS.");
   }
 
-  if (!authenticated) return <LoginScreen onSignIn={() => setAuthenticated(true)} onNotify={toast} />;
+  if (!authReady) return <div className="login-screen"><div className="login-brand"><AureoneMark large/><strong>Aureon Cloud</strong></div></div>;
+  if (!currentUser) return <LoginScreen needsSetup={accounts.length === 0} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
 
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
     const Icon = item.icon;
@@ -207,11 +298,12 @@ export default function App() {
       <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "")}>
         <div className="brand-row">
           <AureoneMark />
-          <div className="brand-copy"><strong>Aureone Panel</strong><small>YOUR CLOUD CONTROL PLANE</small></div>
+          <div className="brand-copy"><strong>Aureon Cloud</strong><small>YOUR CLOUD CONTROL PLANE</small></div>
           <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
         </div>
         <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
         <div className="nav-section admin-nav"><span className="nav-caption">MANAGEMENT</span>{navManagement.map(renderSidebarItem)}</div>
+        {hasPermission(currentUser, "admin.access") && <div className="nav-section admin-nav"><span className="nav-caption">ADMINISTRATION</span><button className={"nav-item " + (view === "admin" ? "active" : "")} onClick={() => go("admin")}><ShieldCheck size={18}/><span>Admin Panel</span></button></div>}
         <div className="sidebar-spacer" />
       </aside>
 
@@ -223,7 +315,7 @@ export default function App() {
             <span className="topbar-divider" />
             <IconButton label="Help" onClick={() => go("support")}><CircleHelp size={18} /></IconButton>
             <IconButton label="Notifications" onClick={() => toast("You're all caught up", "There are no unread notifications.")}><Bell size={18} /><i className="notification-dot" /></IconButton>
-            <div className="top-account-wrap"><button className="top-account" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu}><div className="top-profile">RY</div><span><strong>Rishav Yadav</strong><small>Customer</small></span><ChevronDown size={13}/></button>{showAccountMenu && <div className="account-menu"><span>ACCOUNT</span><button onClick={() => {setShowAccountMenu(false);go("nodes");}}>Infrastructure</button><button onClick={() => {setShowAccountMenu(false);go("customers");}}>Customers</button><button onClick={() => {setShowAccountMenu(false);go("settings");}}>Settings</button><button className="account-signout" onClick={() => {setShowAccountMenu(false);setAuthenticated(false);}}>Sign out</button></div>}</div>
+            <div className="top-account-wrap"><button className="top-account" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu}><div className="top-profile">{currentUser.name.split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</div><span><strong>{currentUser.name}</strong><small>{hasPermission(currentUser, "admin.access") ? "Admin" : "Customer"}</small></span><ChevronDown size={13}/></button>{showAccountMenu && <div className="account-menu"><span>ACCOUNT</span>{hasPermission(currentUser, "admin.access") && <button onClick={() => {setShowAccountMenu(false);go("admin");}}>Admin Panel</button>}<button onClick={() => {setShowAccountMenu(false);go("settings");}}>Settings</button><button className="account-signout" onClick={signOut}>Sign out</button></div>}</div>
           </div>
         </header>
 
@@ -231,6 +323,7 @@ export default function App() {
           {view === "overview" && <Overview instances={instances} onOpen={openInstance} onNavigate={go} />}
           {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} onPower={performInstancePower} />}
           {view === "minecraft" && <MinecraftHub onToast={toast} />}
+          {view === "admin" && hasPermission(currentUser, "admin.access") && <AdminPanel currentUser={currentUser} accounts={accounts} onAccountsChanged={handleAccountsChanged} onToast={toast} />}
           {view === "gameServers" && <GameServersPage onOpen={() => go("minecraft")} />}
           {view === "affiliates" && <AffiliatesPage onToast={toast} />}
           {view === "instance" && selected && <InstancePage instance={selected} onBack={() => go("instances")} onPower={performPower} onToast={toast} />}
@@ -240,7 +333,7 @@ export default function App() {
           {view === "nodes" && <NodesPage onToast={toast} />}
           {view === "customers" && <CustomersPage onToast={toast} />}
           {view === "settings" && <SettingsPage onToast={toast} />}
-          <footer className="footer"><span>© 2026 Aureone Cloud</span><span><i className="footer-status" /> All systems operational <span className="footer-sep">·</span> Panel v0.1.0</span></footer>
+          <footer className="footer"><span>© 2026 Aureon Cloud</span><span><i className="footer-status" /> All systems operational <span className="footer-sep">·</span> Panel v0.1.0</span></footer>
         </div>
       </main>
 
@@ -266,7 +359,7 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
 
 function Overview({ instances, onOpen, onNavigate }: { instances: Instance[]; onOpen: (instance: Instance) => void; onNavigate: (view: View) => void }) {
   return <>
-    <PageHeading eyebrow="AUREONE CLOUD / CUSTOMER PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureone Panel." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button>} />
+    <PageHeading eyebrow="AUREON CLOUD / ADMIN PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureon Cloud." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button>} />
     <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after node integration</span></div>
     <div className="metric-grid">
       <MetricCard title="Active Servers" value="2" detail="Minecraft + VPS" icon={Server} change="+100%" />
@@ -389,8 +482,8 @@ function GameServersPage({ onOpen }: { onOpen: () => void }) {
 
 function AffiliatesPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
   return <>
-    <PageHeading eyebrow="MANAGEMENT / AFFILIATES" title="Affiliate Program" description="Share Aureone Cloud and track your referral activity." action={<button className="button button-primary" onClick={() => onToast("Affiliate link copied", "Referral tracking is a frontend demo and is not active yet.")}><Copy size={14}/> Copy referral link</button>}/>
-    <div className="affiliate-hero"><div><span className="eyebrow">YOUR REFERRAL CODE</span><strong>AUREONE-RISHAV</strong><p>Invite friends and earn account credits when they join.</p></div><div className="affiliate-glyph"><Users size={58}/></div></div>
+    <PageHeading eyebrow="MANAGEMENT / AFFILIATES" title="Affiliate Program" description="Share Aureon Cloud and track your referral activity." action={<button className="button button-primary" onClick={() => onToast("Affiliate link copied", "Referral tracking is a frontend demo and is not active yet.")}><Copy size={14}/> Copy referral link</button>}/>
+    <div className="affiliate-hero"><div><span className="eyebrow">YOUR REFERRAL CODE</span><strong>AUREON-RISHAV</strong><p>Invite friends and earn account credits when they join.</p></div><div className="affiliate-glyph"><Users size={58}/></div></div>
     <div className="metric-grid three-metrics"><MetricCard title="Referral clicks" value="128" detail="Sample tracking data" icon={Activity}/><MetricCard title="Signups" value="14" detail="Referred customers" icon={Users}/><MetricCard title="Earned credits" value="₹1,250" detail="Demo balance" icon={Wallet}/></div>
     <section className="panel affiliate-panel"><div className="panel-heading"><div><h2>How referrals work</h2><p>Simple steps to share Aureone</p></div></div><div className="affiliate-steps"><div><b>01</b><strong>Share your link</strong><span>Send your referral link to friends.</span></div><div><b>02</b><strong>They get started</strong><span>They sign up and order a hosting service.</span></div><div><b>03</b><strong>Earn credits</strong><span>Eligible referrals add credits to your account.</span></div></div><p className="billing-demo-foot"><AlertCircle size={13}/> Affiliate tracking and credit payouts are not connected to a backend.</p></section>
   </>;
@@ -406,5 +499,5 @@ function CustomersPage({ onToast }: { onToast: (title: string, message?: string)
 }
 
 function SettingsPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
-  return <><PageHeading eyebrow="PREFERENCES" title="Settings" description="Manage your workspace preferences and account security." /><div className="settings-layout"><section className="panel settings-panel"><div className="panel-heading"><div><h2>Workspace profile</h2><p>Basic workspace information</p></div></div><div className="settings-field"><label>Workspace name</label><input defaultValue="Aureone Cloud" /></div><div className="settings-field"><label>Primary contact</label><input defaultValue="Rishav Yadav" /></div><div className="settings-field"><label>Contact email</label><input defaultValue="rishav@example.com" /></div><button className="button button-primary" onClick={() => onToast("Settings saved", "Changes are local to this prototype.")}>Save changes <Check size={15} /></button></section><section className="panel settings-panel"><div className="panel-heading"><div><h2>Security</h2><p>Protect your Aureone account</p></div></div><div className="setting-row"><div className="setting-icon"><KeyRound size={17} /></div><div><strong>Two-factor authentication</strong><small>Add another layer of account protection</small></div><StatusPill status="Not enabled" /></div><div className="setting-row"><div className="setting-icon"><ShieldCheck size={17} /></div><div><strong>Active sessions</strong><small>Review devices signed into your account</small></div><button className="text-link" onClick={() => onToast("Session manager", "Session management will be connected to authentication.")}>Manage <ArrowUpRight size={13} /></button></div><div className="setting-row"><div className="setting-icon"><Bell size={17} /></div><div><strong>Notifications</strong><small>Billing, infrastructure and security alerts</small></div><button className="text-link" onClick={() => onToast("Notification preferences", "Notification preferences are coming soon.")}>Configure <ArrowUpRight size={13} /></button></div></section></div></>;
+  return <><PageHeading eyebrow="PREFERENCES" title="Settings" description="Manage your workspace preferences and account security." /><div className="settings-layout"><section className="panel settings-panel"><div className="panel-heading"><div><h2>Workspace profile</h2><p>Basic workspace information</p></div></div><div className="settings-field"><label>Workspace name</label><input defaultValue="Aureon Cloud" /></div><div className="settings-field"><label>Primary contact</label><input defaultValue="Rishav Yadav" /></div><div className="settings-field"><label>Contact email</label><input defaultValue="rishav@example.com" /></div><button className="button button-primary" onClick={() => onToast("Settings saved", "Changes are local to this prototype.")}>Save changes <Check size={15} /></button></section><section className="panel settings-panel"><div className="panel-heading"><div><h2>Security</h2><p>Protect your Aureone account</p></div></div><div className="setting-row"><div className="setting-icon"><KeyRound size={17} /></div><div><strong>Two-factor authentication</strong><small>Add another layer of account protection</small></div><StatusPill status="Not enabled" /></div><div className="setting-row"><div className="setting-icon"><ShieldCheck size={17} /></div><div><strong>Active sessions</strong><small>Review devices signed into your account</small></div><button className="text-link" onClick={() => onToast("Session manager", "Session management will be connected to authentication.")}>Manage <ArrowUpRight size={13} /></button></div><div className="setting-row"><div className="setting-icon"><Bell size={17} /></div><div><strong>Notifications</strong><small>Billing, infrastructure and security alerts</small></div><button className="text-link" onClick={() => onToast("Notification preferences", "Notification preferences are coming soon.")}>Configure <ArrowUpRight size={13} /></button></div></section></div></>;
 }
