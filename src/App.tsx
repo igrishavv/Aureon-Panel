@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
+  Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, Copy, CreditCard, Cpu, Database, Download, HardDrive,
-  Eye, EyeOff, Filter, Gauge, Headphones, Home, KeyRound,
+  Eye, EyeOff, Filter, Headphones, Home, KeyRound,
   Gamepad2, Layers3, LayoutDashboard, LifeBuoy, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
   Plus, RefreshCw, Search, Server, ShieldCheck, Sparkles,
   Ticket, Users, Wallet, X,
