@@ -17,7 +17,7 @@ type AdminTab = "overview" | "nodes" | "servers" | "users" | "billing" | "suppor
 const tabDefinitions: { id: AdminTab; label: string; permission: Permission; icon: typeof ShieldCheck }[] = [
   { id: "overview", label: "Overview & Perms", permission: "admin.access", icon: ShieldCheck },
   { id: "nodes", label: "Nodes", permission: "nodes.manage", icon: Server },
-  { id: "servers", label: "All Servers", permission: "servers.manage", icon: Cloud },
+  { id: "servers", label: "All Servers", permission: "servers.manage", icon: Server },
   { id: "users", label: "Users & Perms", permission: "users.manage", icon: Users },
   { id: "billing", label: "Billing & Invoices", permission: "billing.manage", icon: CircleDollarSign },
   { id: "support", label: "Support Queue", permission: "tickets.manage", icon: Ticket },
