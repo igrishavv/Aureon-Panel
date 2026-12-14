@@ -31,7 +31,7 @@ const navManagement: { id: View; label: string; icon: typeof Home }[] = [
 
 function AureoneMark({ large = false }: { large?: boolean }) {
   return <span className={large ? "aureone-mark large" : "aureone-mark"}>
-    <img src="/aureon-logo.png" alt="Aureon Cloud" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+    <img src="/aureon-logo.png" alt="Aureon Cloud" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/aureone-mark.svg"; }} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
   </span>;
 }
 
@@ -183,14 +183,22 @@ export default function App() {
     }
   }
 
-  function signOut() {
-    void fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-    clearSession();
-    clearStoredBridgeToken();
-    setCurrentUser(null);
+  async function signOut() {
     setShowAccountMenu(false);
-    setView("overview");
-    toast("Signed out", "Your browser session has been cleared.");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error("The server did not confirm logout.");
+    } catch {
+      toast("Logout service unavailable", "The local panel has been signed out. Restart/check the Aureon API to revoke the server session.");
+    } finally {
+      clearSession();
+      clearStoredBridgeToken();
+      setCurrentUser(null);
+      setAccounts([]);
+      setView("overview");
+      setShowAccountMenu(false);
+      if (navigator.onLine) toast("Signed out", "Your panel session has been cleared.");
+    }
   }
 
   function go(next: View) {
@@ -236,7 +244,7 @@ export default function App() {
             <span className="topbar-divider" />
             <IconButton label="Help" onClick={() => go("support")}><CircleHelp size={18} /></IconButton>
             <IconButton label="Notifications" onClick={() => toast("You're all caught up", "There are no unread notifications.")}><Bell size={18} /><i className="notification-dot" /></IconButton>
-            <div className="top-account-wrap"><button className="top-account" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu}><div className="top-profile">{currentUser.name.split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</div><span><strong>{currentUser.name}</strong><small>{hasPermission(currentUser, "admin.access") ? "Admin" : "Customer"}</small></span><ChevronDown size={13}/></button>{showAccountMenu && <div className="account-menu"><span>ACCOUNT</span>{hasPermission(currentUser, "admin.access") && <button onClick={() => {setShowAccountMenu(false);go("admin");}}>Admin Panel</button>}<button onClick={() => {setShowAccountMenu(false);go("settings");}}>Settings</button><button className="account-signout" onClick={signOut}>Sign out</button></div>}</div>
+            <div className="top-account-wrap"><button className="top-account" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu}><div className="top-profile">{currentUser.name.split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</div><span><strong>{currentUser.name}</strong><small>{hasPermission(currentUser, "admin.access") ? "Admin" : "Customer"}</small></span><ChevronDown size={13}/></button>{showAccountMenu && <div className="account-menu"><span>ACCOUNT</span>{hasPermission(currentUser, "admin.access") && <button onClick={() => {setShowAccountMenu(false);go("admin");}}>Admin Panel</button>}<button onClick={() => {setShowAccountMenu(false);go("settings");}}>Settings</button><button type="button" className="account-signout" onClick={() => void signOut()}><span>Sign out</span><span aria-hidden="true">↗</span></button></div>}</div>
           </div>
         </header>
 
