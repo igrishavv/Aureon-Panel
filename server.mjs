@@ -70,7 +70,7 @@ function panelApiUrl(path) {
   if (!panelConfigured()) throw Object.assign(new Error("Pterodactyl connection is not configured on the VPS."), { status: 503 });
   const base = new URL(PANEL_URL);
   const url = new URL(path, base);
-  if (url.origin !== base.origin || !url.pathname.startsWith("/api/client/")) {
+  if (url.origin !== base.origin || !(url.pathname === "/api/client" || url.pathname.startsWith("/api/client/"))) {
     throw Object.assign(new Error("Rejected an invalid upstream API path."), { status: 400 });
   }
   return url;
