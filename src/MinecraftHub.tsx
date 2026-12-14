@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Archive, ArrowUpRight, Check, ChevronLeft, ChevronRight, Circle, Clock3,
-  Code2, Cpu, Download, FileCode2, FileText, Gamepad2, HardDrive,
+  Archive, ChevronLeft, ChevronRight, Circle, Clock3,
+  Code2, Cpu, FileCode2, FileText, Gamepad2, HardDrive,
   MemoryStick, Play, Plus, Power, RefreshCw, Search, Settings2,
-  Shield, Sparkles, TerminalSquare, Users, Wifi, X,
+  Shield, TerminalSquare, Users, Wifi, X,
 } from "lucide-react";
 import {
   createServerBackup, getServerResources, getServerWebsocket, listPterodactylServers,
@@ -98,7 +98,7 @@ function displayNumber(value: number | null, suffix = ""): string {
 function unwrapAttributes<T>(items: T[]): T[] {
   return items.map((item) => {
     if (item && typeof item === "object" && "attributes" in (item as object)) {
-      return (item as { attributes: T }).attributes;
+      return (item as unknown as { attributes: T }).attributes;
     }
     return item;
   });
@@ -215,7 +215,7 @@ export default function MinecraftHub({
           networkRxBytes: Number(network.rx_bytes || 0),
           networkTxBytes: Number(network.tx_bytes || 0),
         };
-        setServers((current) => current.map((server) => server.identifier === selected.identifier
+        setServers((current) => current.map((server) => server.identifier === activeServer.identifier
           ? withResources(server, resources)
           : server));
       } catch {
@@ -225,7 +225,7 @@ export default function MinecraftHub({
 
     async function renewSocketToken() {
       try {
-        const credentials = await getServerWebsocket(selected.identifier);
+        const credentials = await getServerWebsocket(activeServer.identifier);
         if (!disposed) sendSocketEvent("auth", [credentials.token]);
       } catch (error) {
         if (!disposed) {
@@ -237,7 +237,7 @@ export default function MinecraftHub({
 
     async function connect() {
       try {
-        const credentials = await getServerWebsocket(selected.identifier);
+        const credentials = await getServerWebsocket(activeServer.identifier);
         if (disposed) return;
         socket = new WebSocket(credentials.socket);
         setSocketState("connecting");
@@ -259,7 +259,7 @@ export default function MinecraftHub({
             } else if (event.event === "stats" && typeof first === "string") {
               applySocketStats(first);
             } else if (event.event === "status" && typeof first === "string") {
-              setServers((current) => current.map((server) => server.identifier === selected.identifier
+              setServers((current) => current.map((server) => server.identifier === activeServer.identifier
                 ? { ...server, status: normaliseStatus(first) }
                 : server));
             } else if (event.event === "token expiring" || event.event === "token expired") {
@@ -288,6 +288,7 @@ export default function MinecraftHub({
 
   useEffect(() => {
     if (!selected || !detailsOpen) return;
+    const activeServer = selected;
     let cancelled = false;
     setTabError("");
     setTabLoading(false);
@@ -296,20 +297,20 @@ export default function MinecraftHub({
       setTabLoading(true);
       try {
         if (tab === "Files") {
-          const payload = await listServerFiles(selected.identifier, filePath);
+          const payload = await listServerFiles(activeServer.identifier, filePath);
           if (!cancelled) setFiles(unwrapAttributes(payload));
         } else if (tab === "Plugins") {
-          const directory = /fabric|forge/i.test(selected.software) ? "/mods" : "/plugins";
-          const payload = await listServerFiles(selected.identifier, directory);
+          const directory = /fabric|forge/i.test(activeServer.software) ? "/mods" : "/plugins";
+          const payload = await listServerFiles(activeServer.identifier, directory);
           if (!cancelled) {
             setFiles(unwrapAttributes(payload));
             setFilePath(directory);
           }
         } else if (tab === "Backups") {
-          const payload = await listServerBackups(selected.identifier);
+          const payload = await listServerBackups(activeServer.identifier);
           if (!cancelled) setBackups(unwrapAttributes(payload));
         } else if (tab === "Schedules") {
-          const payload = await listServerSchedules(selected.identifier);
+          const payload = await listServerSchedules(activeServer.identifier);
           if (!cancelled) setSchedules(unwrapAttributes(payload));
         }
       } catch (error) {
@@ -325,10 +326,11 @@ export default function MinecraftHub({
 
   async function power(signal: "start" | "stop" | "restart") {
     if (!selected) return;
+    const activeServer = selected;
     setBusyAction(signal);
     try {
-      await sendPowerAction(selected.identifier, signal);
-      onToast("Power action sent", selected.name + " · " + signal.toUpperCase());
+      await sendPowerAction(activeServer.identifier, signal);
+      onToast("Power action sent", activeServer.name + " · " + signal.toUpperCase());
       window.setTimeout(() => setRefreshCounter((value) => value + 1), 1800);
     } catch (error) {
       onToast("Power action failed", error instanceof Error ? error.message : "Pterodactyl rejected the request.");
@@ -341,8 +343,9 @@ export default function MinecraftHub({
     event.preventDefault();
     const clean = command.trim();
     if (!selected || !clean) return;
+    const activeServer = selected;
     try {
-      await sendServerCommand(selected.identifier, clean);
+      await sendServerCommand(activeServer.identifier, clean);
       setCommand("");
     } catch (error) {
       onToast("Command failed", error instanceof Error ? error.message : "The command was not accepted.");
@@ -351,9 +354,10 @@ export default function MinecraftHub({
 
   async function makeBackup() {
     if (!selected) return;
+    const activeServer = selected;
     setBusyAction("backup");
     try {
-      await createServerBackup(selected.identifier, "Aureon manual backup");
+      await createServerBackup(activeServer.identifier, "Aureon manual backup");
       onToast("Backup requested", "Pterodactyl accepted the backup request.");
       setRefreshCounter((value) => value + 1);
     } catch (error) {
