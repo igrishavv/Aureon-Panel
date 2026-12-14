@@ -113,7 +113,7 @@ function LoginScreen({
 }
 
 export default function App() {
-  const [accounts, setAccounts] = useState<AuthAccount[]>(() => loadAccounts());
+  const [accounts, setAccounts] = useState<AuthAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<AuthAccount | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
@@ -122,10 +122,22 @@ export default function App() {
   const [showMobileNav, setShowMobileNav] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [setupConfigured, setSetupConfigured] = useState(false);
 
   useEffect(() => {
-    setCurrentUser(restoreSession(accounts));
-    setAuthReady(true);
+    Promise.all([
+      fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()),
+      fetch("/api/auth/status", { cache: "no-store" }).then((r) => r.json()),
+    ]).then(([session, status]) => {
+      if (session?.authenticated && session.user) {
+        const user = { ...session.user, passwordHash: "", permissionOverrides: {}, createdAt: "" } as AuthAccount;
+        setCurrentUser(user); setAccounts([user]);
+      }
+      setNeedsSetup(Boolean(status?.setupRequired));
+      setSetupConfigured(Boolean(status?.setupConfigured));
+    }).catch(() => toast("Authentication service unavailable", "Start the Aureon API service and refresh this page."))
+      .finally(() => setAuthReady(true));
   }, []);
 
   function toast(title: string, message?: string) {
@@ -137,33 +149,28 @@ export default function App() {
     window.setTimeout(() => setNotice(null), 3600);
   }
 
-  function handleLogin(email: string, password: string, remember: boolean): { ok: boolean; message?: string } {
-    const account = accounts.find((item) => item.email === email.trim().toLowerCase());
-    if (!account || sha256Hex((account.passwordSalt ?? "") + password) !== account.passwordHash) {
-      return { ok: false, message: "Invalid email address or password." };
-    }
-    saveSession(account.email, remember);
-    setCurrentUser(account);
-    setShowAccountMenu(false);
-    setView("overview");
-    toast("Welcome to Aureon Cloud", "Signed in as " + account.name + ".");
-    return { ok: true };
+  async function handleLogin(email: string, password: string, _remember: boolean): Promise<{ ok: boolean; message?: string }> {
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      const payload = await response.json();
+      if (!response.ok) return { ok: false, message: payload.error || "Invalid email or password." };
+      const account = { ...payload.user, passwordHash: "", permissionOverrides: {}, createdAt: "" } as AuthAccount;
+      setCurrentUser(account); setAccounts([account]); setShowAccountMenu(false); setView("overview");
+      toast("Welcome to Aureon Cloud", "Signed in as " + account.name + ".");
+      return { ok: true };
+    } catch { return { ok: false, message: "Could not reach the authentication service." }; }
   }
 
-  function handleBootstrap(name: string, email: string, password: string, remember: boolean): { ok: boolean; message?: string } {
-    if (accounts.length > 0) return { ok: false, message: "An account already exists. Sign in instead." };
-    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 10) {
-      return { ok: false, message: "Enter your name, a valid email and a password of at least 10 characters." };
-    }
-    const account = createAccountRecord(name, email, password, "super_admin");
-    const next = [account];
-    saveAccounts(next);
-    setAccounts(next);
-    saveSession(account.email, remember);
-    setCurrentUser(account);
-    setView("overview");
-    toast("Super Admin created", "Your first Aureon Cloud administrator is ready.");
-    return { ok: true };
+  async function handleBootstrap(name: string, email: string, password: string, remember: boolean, setupSecret: string): Promise<{ ok: boolean; message?: string }> {
+    try {
+      const response = await fetch("/api/auth/setup", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password, setupSecret }) });
+      const payload = await response.json();
+      if (!response.ok) return { ok: false, message: payload.error || "Initial setup failed." };
+      const account = { ...payload.user, passwordHash: "", permissionOverrides: {}, createdAt: "" } as AuthAccount;
+      setCurrentUser(account); setAccounts([account]); setNeedsSetup(false); setView("overview");
+      toast("Super Admin created", "The first administrator was created on the server.");
+      return { ok: true };
+    } catch { return { ok: false, message: "Could not reach the authentication service." }; }
   }
 
   function handleAccountsChanged(next: AuthAccount[]) {
@@ -195,7 +202,7 @@ export default function App() {
   }
 
   if (!authReady) return <div className="login-screen"><div className="login-brand"><AureoneMark large/><strong>Aureon Cloud</strong></div></div>;
-  if (!currentUser) return <LoginScreen needsSetup={accounts.length === 0} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
+  if (!currentUser) return <LoginScreen needsSetup={needsSetup && setupConfigured} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
 
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
     const Icon = item.icon;
