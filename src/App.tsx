@@ -200,11 +200,12 @@ export default function App() {
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
     const Icon = item.icon;
     const active = view === item.id;
-    return <button key={item.id} className={"nav-item " + (active ? "active" : "")} onClick={() => go(item.id)}><Icon size={18} /><span>{item.label}</span>{item.id === "support" && <span className="nav-count">2</span>}</button>;
+    return <button key={item.id} title={item.label} className={"nav-item " + (active ? "active" : "")} onClick={() => go(item.id)}><Icon size={18} /><span>{item.label}</span>{item.id === "support" && <span className="nav-count">2</span>}</button>;
   }
 
   return (
     <div className={"app-shell " + (sidebarCollapsed ? "sidebar-collapsed" : "")}>
+      <div className="ambient-background" aria-hidden="true"><span className="ambient-orb orb-violet"/><span className="ambient-orb orb-blue"/><span className="ambient-orb orb-purple"/><span className="ambient-grid"/></div>
       {showMobileNav && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setShowMobileNav(false)} />}
       <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "") + (sidebarCollapsed ? " collapsed" : "")}>
         <div className="brand-row">
@@ -212,15 +213,15 @@ export default function App() {
           <div className="brand-copy"><strong>Aureon Cloud</strong><small>MINECRAFT HOSTING PANEL</small></div>
           <button className="sidebar-collapse" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => setSidebarCollapsed((value) => !value)}><ChevronLeft size={16} /></button>
         </div>
-        <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
+        <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} title="Dashboard" onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
         <div className="nav-section admin-nav"><span className="nav-caption">MANAGEMENT</span>{navManagement.map(renderSidebarItem)}</div>
-        {hasPermission(currentUser, "admin.access") && <div className="nav-section admin-nav"><span className="nav-caption">ADMINISTRATION</span><button className={"nav-item " + (view === "admin" ? "active" : "")} onClick={() => go("admin")}><ShieldCheck size={18}/><span>Admin Panel</span></button></div>}
+        {hasPermission(currentUser, "admin.access") && <div className="nav-section admin-nav"><span className="nav-caption">ADMINISTRATION</span><button className={"nav-item " + (view === "admin" ? "active" : "")} title="Admin Panel" onClick={() => go("admin")}><ShieldCheck size={18}/><span>Admin Panel</span></button></div>}
         <div className="sidebar-spacer" />
       </aside>
 
       <main className="main-shell">
         <header className="topbar">
-          <div className="topbar-left"><button className="sidebar-toggle" aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setSidebarCollapsed((value) => !value)}><Menu size={18}/></button><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "overview" ? "Dashboard" : view === "minecraft" ? "Minecraft Hosting" : view === "gameServers" ? "Minecraft Types" : view === "networks" ? "Ports & Networking" : view === "admin" ? "Admin Panel" : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
+          <div className="topbar-left"><button className="sidebar-toggle" title={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setSidebarCollapsed((value) => !value)}><Menu size={18}/></button><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "overview" ? "Dashboard" : view === "minecraft" ? "Minecraft Hosting" : view === "gameServers" ? "Minecraft Types" : view === "networks" ? "Ports & Networking" : view === "admin" ? "Admin Panel" : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
           <div className="topbar-actions">
             <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Minecraft servers, nodes, tickets..." /><kbd><Command size={10} /> K</kbd></label>
             <span className="topbar-divider" />
