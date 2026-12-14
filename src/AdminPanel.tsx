@@ -1,10 +1,11 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity, AlertTriangle, Check, CircleDollarSign,
   FileText, Gamepad2, LifeBuoy, LockKeyhole, Plus, Server,
   ShieldCheck, Ticket, Users, X,
 } from "lucide-react";
-import { nodes, tickets } from "./data";
+import { tickets } from "./data";
+import { listPterodactylServers, sendPowerAction, type PterodactylServer } from "./services/pterodactyl";
 import {
   createAccountRecord, getEffectivePermissions, hasPermission,
   PERMISSIONS, ROLE_DEFINITIONS, saveAccounts, updateAccountPermission,
@@ -32,12 +33,6 @@ const permissionDescriptions: Record<Permission, string> = {
   "tickets.manage": "Assign, update and resolve support tickets.",
 };
 
-const allServers = [
-  { id: "mc-1008", name: "Thunder SMP", type: "Paper · Java", node: "mum-node-01", status: "Online", address: "play.thunderclouds.bond" },
-  { id: "mc-1007", name: "Draconic SMP", type: "Purpur · Java", node: "mum-node-01", status: "Online", address: "draconic.aureon.cloud" },
-  { id: "mc-1005", name: "Lobby", type: "Velocity Proxy", node: "del-node-02", status: "Offline", address: "lobby.aureon.cloud" },
-];
-
 const invoices = [
   { id: "INV-7842", customer: "Rishav Yadav", service: "Minecraft Server (Pro)", amount: "₹399.00", status: "Paid" },
   { id: "INV-7691", customer: "Rishav Yadav", service: "Minecraft Network (Pro)", amount: "₹1,299.00", status: "Paid" },
@@ -58,6 +53,12 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
   const [userPassword, setUserPassword] = useState("");
   const [userRole, setUserRole] = useState<Role>("support_moderator");
   const [formError, setFormError] = useState("");
+  const [fleetServers, setFleetServers] = useState<PterodactylServer[]>([]);
+  const [fleetState, setFleetState] = useState<"loading" | "connected" | "disconnected">("loading");
+  const [fleetError, setFleetError] = useState("");
+  const [fleetUpdated, setFleetUpdated] = useState<number | null>(null);
+  const [fleetBusyId, setFleetBusyId] = useState("");
+
 
   const visibleTabs = useMemo(
     () => tabDefinitions.filter((tab) => hasPermission(currentUser, tab.permission)),
@@ -67,6 +68,63 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
     ? requestedTab
     : visibleTabs[0]?.id ?? "overview";
   const permissions = getEffectivePermissions(currentUser);
+
+  useEffect(() => {
+    if (!hasPermission(currentUser, "servers.manage") && !hasPermission(currentUser, "nodes.manage")) {
+      setFleetState("disconnected");
+      setFleetError("Your role does not have permission to view Minecraft fleet inventory.");
+      return;
+    }
+
+    let active = true;
+    async function refreshFleet() {
+      try {
+        const servers = await listPterodactylServers();
+        if (!active) return;
+        setFleetServers(servers);
+        setFleetState("connected");
+        setFleetError("");
+        setFleetUpdated(Date.now());
+      } catch (error) {
+        if (!active) return;
+        setFleetServers([]);
+        setFleetState("disconnected");
+        setFleetError(error instanceof Error ? error.message : "Unable to load Pterodactyl inventory.");
+      }
+    }
+
+    void refreshFleet();
+    const timer = window.setInterval(() => void refreshFleet(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [currentUser.id, currentUser.permissionOverrides]);
+
+  const nodeGroups = useMemo(() => {
+    const grouped = new Map<string, PterodactylServer[]>();
+    fleetServers.forEach((server) => {
+      const node = server.node || "Unassigned";
+      grouped.set(node, [...(grouped.get(node) ?? []), server]);
+    });
+    return Array.from(grouped.entries()).map(([name, servers]) => ({ name, servers }));
+  }, [fleetServers]);
+
+  async function runServerPower(server: PterodactylServer, signal: "start" | "stop" | "restart") {
+    setFleetBusyId(server.identifier);
+    try {
+      await sendPowerAction(server.identifier, signal);
+      onToast("Power action queued", server.name + " · " + signal);
+      window.setTimeout(() => {
+        void listPterodactylServers().then(setFleetServers).catch(() => undefined);
+      }, 1600);
+    } catch (error) {
+      onToast("Power action failed", error instanceof Error ? error.message : "Pterodactyl rejected the request.");
+    } finally {
+      setFleetBusyId("");
+    }
+  }
+
 
   function submitAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -123,11 +181,12 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
 
     {activeTab === "overview" && <div className="admin-content">
       <div className="admin-stat-grid">
-        <div className="admin-stat"><span><Server size={16}/> Minecraft Servers</span><strong>{allServers.length}</strong><small>Java and proxy instances</small></div>
-        <div className="admin-stat"><span><Gamepad2 size={16}/> Online Players</span><strong>99</strong><small>Across Minecraft servers</small></div>
+        <div className="admin-stat"><span><Server size={16}/> Minecraft Servers</span><strong>{fleetState === "connected" ? fleetServers.length : "—"}</strong><small>{fleetState === "connected" ? "Pterodactyl account inventory" : fleetState === "loading" ? "Connecting…" : "Not connected"}</small></div>
+        <div className="admin-stat"><span><Gamepad2 size={16}/> Running Servers</span><strong>{fleetState === "connected" ? fleetServers.filter((server) => server.status.toLowerCase() === "running").length : "—"}</strong><small>Live Pterodactyl state</small></div>
         <div className="admin-stat"><span><Users size={16}/> Accounts</span><strong>{accounts.length}</strong><small>Browser-local account directory</small></div>
-        <div className="admin-stat"><span><Activity size={16}/> Nodes</span><strong>{nodes.length}</strong><small>Sample node inventory</small></div>
+        <div className="admin-stat"><span><Activity size={16}/> Node IDs</span><strong>{fleetState === "connected" ? nodeGroups.length : "—"}</strong><small>Nodes referenced by assigned servers</small></div>
       </div>
+      <div className={"admin-fleet-banner " + fleetState}><span className="admin-fleet-led"/><div><strong>{fleetState === "connected" ? "Pterodactyl connected" : fleetState === "loading" ? "Connecting to Pterodactyl" : "Pterodactyl unavailable"}</strong><small>{fleetState === "connected" ? (fleetUpdated ? "Updated " + new Date(fleetUpdated).toLocaleTimeString() : "Connected") + " · refreshes every 15 seconds" : fleetError}</small></div><button onClick={() => {setFleetState("loading");void listPterodactylServers().then((servers) => {setFleetServers(servers);setFleetState("connected");setFleetError("");setFleetUpdated(Date.now());}).catch((error) => {setFleetState("disconnected");setFleetError(error instanceof Error ? error.message : "Connection failed");});}}><Activity size={13}/> Refresh</button></div>
       <div className="admin-columns">
         <section className="admin-card">
           <div className="admin-card-heading"><div><h2>Your role</h2><p>{ROLE_DEFINITIONS[currentUser.role].description}</p></div><span className="admin-role-pill">{ROLE_DEFINITIONS[currentUser.role].label}</span></div>
@@ -142,11 +201,22 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
     </div>}
 
     {activeTab === "nodes" && hasPermission(currentUser, "nodes.manage") && <div className="admin-content">
-      <div className="admin-section-heading"><div><h2>Minecraft hosting nodes</h2><p>Health and capacity for nodes running Minecraft servers.</p></div><button className="admin-action primary" onClick={() => demoAction("Register node", "New Minecraft node")}><Plus size={14}/> Register Minecraft node</button></div>
-      <div className="admin-node-grid">{nodes.map((node) => <article className="admin-card admin-node" key={node.name}><div className="admin-card-heading"><div><h2>{node.name}</h2><p>{node.location} · {node.hypervisor}</p></div><span className={node.status === "Healthy" ? "admin-status good" : "admin-status warning"}>{node.status}</span></div><div className="admin-node-meters"><label>CPU <strong>{node.cpu}%</strong><i><b style={{width: node.cpu + "%"}}/></i></label><label>Memory <strong>{node.memory}%</strong><i><b style={{width: node.memory + "%"}}/></i></label><label>Storage <strong>{node.disk}%</strong><i><b style={{width: node.disk + "%"}}/></i></label></div><div className="admin-node-actions"><span>{node.servers} game servers</span><button onClick={() => demoAction("Node details", node.name)}>Details</button><button onClick={() => demoAction("Drain node", node.name)}>Drain</button></div></article>)}</div>
+      <div className="admin-section-heading"><div><h2>Minecraft hosting nodes</h2><p>Node identifiers reported by your assigned Pterodactyl servers.</p></div><span className="admin-role-pill">{fleetState === "connected" ? nodeGroups.length + " nodes" : "Not connected"}</span></div>
+      {fleetState !== "connected" && <div className="admin-inline-note"><AlertTriangle size={14}/>{fleetError || "Waiting for the Pterodactyl API connection."}</div>}
+      {fleetState === "connected" && nodeGroups.length === 0 && <div className="admin-empty-state">Pterodactyl returned no assigned servers or node identifiers.</div>}
+      <div className="admin-node-grid">{nodeGroups.map((node) => <article className="admin-card admin-node" key={node.name}>
+        <div className="admin-card-heading"><div><h2>{node.name}</h2><p>Pterodactyl node reference</p></div><span className="admin-status good">Reported</span></div>
+        <div className="admin-node-summary"><strong>{node.servers.length}</strong><span>servers visible on this account</span></div>
+        <div className="admin-node-server-list">{node.servers.slice(0,5).map((server) => <div key={server.identifier}><span>{server.name}</span><small>{server.software} · {server.status}</small></div>)}</div>
+      </article>)}</div>
+      <div className="admin-inline-note"><AlertTriangle size={14}/>The Pterodactyl Client API exposes server assignments, not physical node CPU, RAM or disk health. Host-level node metrics require the Pterodactyl Application API or a trusted node agent.</div>
     </div>}
 
-    {activeTab === "servers" && hasPermission(currentUser, "servers.manage") && <div className="admin-content"><div className="admin-section-heading"><div><h2>All servers</h2><p>All hosted Minecraft Java, modded and proxy servers.</p></div><button className="admin-action primary" onClick={() => demoAction("Create service", "New Minecraft or proxy server")}><Plus size={14}/> Create Minecraft server</button></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>SERVER</th><th>TYPE</th><th>NODE</th><th>ADDRESS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{allServers.map((server) => <tr key={server.id}><td><strong>{server.name}</strong><small>{server.id}</small></td><td>{server.type}</td><td>{server.node}</td><td className="admin-mono">{server.address}</td><td><span className="admin-status good">{server.status}</span></td><td><button onClick={() => demoAction("Restart", server.name)}>Restart</button><button onClick={() => demoAction("Suspend", server.name)}>Suspend</button></td></tr>)}</tbody></table></div></div>}
+    {activeTab === "servers" && hasPermission(currentUser, "servers.manage") && <div className="admin-content"><div className="admin-section-heading"><div><h2>Minecraft servers</h2><p>Servers visible to the configured Pterodactyl Client API account.</p></div><span className="admin-role-pill">{fleetState === "connected" ? fleetServers.length + " servers" : "Not connected"}</span></div>
+      {fleetState !== "connected" && <div className="admin-inline-note"><AlertTriangle size={14}/>{fleetError || "Waiting for Pterodactyl inventory."}</div>}
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>SERVER</th><th>SOFTWARE</th><th>NODE</th><th>ADDRESS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{fleetServers.map((server) => <tr key={server.identifier}><td><strong>{server.name}</strong><small>{server.identifier}</small></td><td>{server.software}{server.version ? " · " + server.version : ""}</td><td>{server.node}</td><td className="admin-mono">{server.address ? server.address + (server.port ? ":" + server.port : "") : "Unassigned"}</td><td><span className={"admin-status " + (server.status.toLowerCase() === "running" ? "good" : "warning")}>{server.status}</span></td><td className="admin-server-actions"><button disabled={fleetBusyId === server.identifier || server.status.toLowerCase() === "running"} onClick={() => void runServerPower(server, "start")}>Start</button><button disabled={fleetBusyId === server.identifier || server.status.toLowerCase() !== "running"} onClick={() => void runServerPower(server, "restart")}>Restart</button><button disabled={fleetBusyId === server.identifier || server.status.toLowerCase() !== "running"} onClick={() => void runServerPower(server, "stop")}>Stop</button></td></tr>)}</tbody></table></div>
+      {fleetState === "connected" && fleetServers.length === 0 && <div className="admin-empty-state">No Minecraft servers are visible to the configured Pterodactyl account.</div>}
+    </div>}
 
     {activeTab === "users" && hasPermission(currentUser, "users.manage") && <div className="admin-content">
       <div className="admin-section-heading"><div><h2>Users & permissions</h2><p>Create role accounts and override individual permissions.</p></div><span className="admin-role-pill">{accounts.length} accounts</span></div>
