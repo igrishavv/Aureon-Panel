@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, ArrowDown, ArrowUpRight, Archive, Check, ChevronLeft, ChevronRight,
-  Circle, Clock3, CloudDownload, Code2, Copy, Cpu, Database, Download,
-  FileCode2, FileText, Gamepad2, HardDrive, ListChecks, MemoryStick, MoreHorizontal,
-  Play, Plus, Power, RefreshCw, Search, Server, Settings2, Shield, Sparkles,
-  TerminalSquare, Users, Wifi, X, Zap
+  Activity, ArrowUpRight, Archive, Check, ChevronRight, Circle, Clock3,
+  Code2, Copy, Cpu, FileCode2, FileText, Gamepad2, HardDrive, MemoryStick,
+  Play, Plus, Power, RefreshCw, Search, Settings2, Shield, Sparkles,
+  TerminalSquare, Users, Wifi, X
 } from "lucide-react";
 import "./minecraft.css";
 

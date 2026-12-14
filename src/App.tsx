@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
-  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Cloud,
-  Command, Copy, CreditCard, Cpu, Database, Download, Ellipsis,
-  FileText, Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
+  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
+  Command, Copy, CreditCard, Cpu, Database, Download,
+  Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
   Gamepad2, Layers3, LayoutDashboard, LifeBuoy, Menu, MoreHorizontal, Network,
   Plus, Power, RefreshCw, Search, Server, Settings2, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
 } from "lucide-react";
-import { activities, initialInstances, invoices, nodes, tickets, type Instance, type InstanceStatus } from "./data";
+import { initialInstances, nodes, tickets, type Instance, type InstanceStatus } from "./data";
 import MinecraftHub from "./MinecraftHub";
 
 type View = "overview" | "instances" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "nodes" | "customers" | "settings" | "instance";
@@ -233,7 +233,7 @@ export default function App() {
         </header>
 
         <div className="content-area">
-          {view === "overview" && <Overview instances={instances} onCreate={() => setShowCreate(true)} onOpen={openInstance} onNavigate={go} />}
+          {view === "overview" && <Overview instances={instances} onOpen={openInstance} onNavigate={go} />}
           {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} />}
           {view === "minecraft" && <MinecraftHub onToast={toast} />}
           {view === "gameServers" && <GameServersPage onOpen={() => go("minecraft")} />}
@@ -269,7 +269,7 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
   return <div className="page-heading"><div>{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h1>{title}</h1><p>{description}</p></div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 
-function Overview({ instances, onCreate, onOpen, onNavigate }: { instances: Instance[]; onCreate: () => void; onOpen: (instance: Instance) => void; onNavigate: (view: View) => void }) {
+function Overview({ instances, onOpen, onNavigate }: { instances: Instance[]; onOpen: (instance: Instance) => void; onNavigate: (view: View) => void }) {
   return <>
     <PageHeading eyebrow="AUREONE CLOUD / CUSTOMER PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureone Panel." action={<div className="dashboard-actions"><button className="button button-ghost" onClick={() => onNavigate("instances")}><Server size={14}/> Create VPS</button><button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button></div>} />
     <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after node integration</span></div>
@@ -309,8 +309,6 @@ function Overview({ instances, onCreate, onOpen, onNavigate }: { instances: Inst
     </div>
   </>;
 }
-
-function ArrowRightIcon() { return <ArrowUpRight size={14} />; }
 
 function InstancesPage({ instances, query, setQuery, statusFilter, setStatusFilter, onCreate, onOpen }: {
   instances: Instance[]; query: string; setQuery: (value: string) => void; statusFilter: string; setStatusFilter: (value: string) => void; onCreate: () => void; onOpen: (instance: Instance) => void;
