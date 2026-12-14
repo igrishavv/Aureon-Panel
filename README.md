@@ -1,55 +1,115 @@
 # Aureon Cloud
 
-A Minecraft-only hosting control panel for Java, modded and proxy servers.
+A Minecraft-only hosting control panel for Minecraft Java, modded servers and Velocity proxies.
 
-> **Project status:** Frontend prototype with local browser-based account and role management. Login passwords use salted SHA-256 hashes in the browser, while role permissions are stored in localStorage. This is not production authentication or a server-side security boundary. Do not connect privileged real operations until authentication and authorization are enforced by a trusted backend.
+## Current capabilities
 
-## Product scope
+- Aureon Cloud branded React + TypeScript + Vite panel with responsive dark UI, collapsible animated sidebar and slow ambient purple background.
+- Dashboard server inventory and resource snapshots from the Pterodactyl Client API.
+- Minecraft server inventory, current state, CPU, memory, disk and network resource telemetry.
+- Live console output and console command dispatch through the short-lived Pterodactyl/Wings WebSocket token.
+- Start, stop and restart controls.
+- Server file/directory listing and plugin/mod directory browsing.
+- Backup listing and backup creation.
+- Schedule listing.
+- Pterodactyl connection state and manual refresh.
+- Permission-filtered Admin Panel with fleet list, node identifiers visible to the API account, local user/role controls, billing and ticket sections.
 
-Aureon Cloud is focused exclusively on Minecraft hosting. It does not offer VPS hosting or general-purpose virtual machine management.
+## Pterodactyl integration setup (VPS)
 
-## Current frontend
+The API bridge runs on the Aureon VPS and keeps the Pterodactyl Client API key on the server. The browser never receives the Pterodactyl API key.
 
-- Aureon Cloud PNG logo, favicon and branded login
-- First-run Super Admin setup and salted SHA-256 password-hash verification
-- Remember-me sessions in localStorage or sessionStorage
-- Role templates: Super Admin, Support Moderator and Customer
-- Granular permissions: admin.access, nodes.manage, servers.manage, users.manage, billing.manage and tickets.manage
-- Dedicated Admin Panel: Overview & Perms, Minecraft Nodes, All Minecraft Servers, Users & Perms, Billing & Invoices and Support Queue
-- Minecraft dashboard with player, RAM, TPS and node utilization summaries
-- Minecraft server inventory and details
-- Console preview, software/version selection, plugins, players, files, backups, schedules and settings
-- Minecraft Java/proxy/modded server type catalogue
-- Minecraft port allocations and connection information
-- Customer billing, subscriptions, invoices, support tickets and affiliate pages
-- Responsive dark-purple design with Plus Jakarta Sans, Inter and JetBrains Mono
-
-## First run
-
-On a browser with no local Aureon Cloud accounts, the login screen prompts you to create the first Super Admin account. Accounts and permission overrides are saved in that browser's localStorage. Super Admin can create Support Moderator and Customer accounts from Admin Panel → Users & Perms.
-
-## Run locally
+1. Install Node.js 22 or newer on the Aureon VPS. The API process uses Node's built-in fetch and environment-file support.
+2. Pull the latest repository and install dependencies:
 
 ```bash
+git pull origin main
 npm install
-npm run dev
+cp .env.example .env
 ```
 
-Build:
+3. In Pterodactyl, create a **Client API key** for the account whose assigned Minecraft servers should appear in Aureon Cloud. Give it only the read and control permissions needed for inventory, console, power, file listing and backups.
+4. Generate a separate Aureon bridge token:
+
+```bash
+openssl rand -hex 32
+```
+
+5. Edit `.env` on the VPS:
+
+```dotenv
+PTERODACTYL_URL=https://your-pterodactyl-panel.example
+PTERODACTYL_CLIENT_API_KEY=ptlc_your_client_api_key
+AUREON_BRIDGE_TOKEN=your_generated_random_token
+AUREON_API_HOST=127.0.0.1
+AUREON_API_PORT=3010
+```
+
+Never use a `VITE_` prefix for either secret. Do not commit `.env`.
+
+6. Start the API bridge:
+
+```bash
+npm run api
+```
+
+Keep that process running with your VPS service manager (systemd or PM2). The bridge listens on localhost only.
+
+7. Build and publish the frontend:
 
 ```bash
 npm run build
 ```
 
-## Production security requirements
+Serve the contents of `dist/` through Nginx. Add an API reverse-proxy location to the same site:
 
-- Move login, password verification, account storage and sessions to a backend identity service.
-- Use a slow password KDF such as Argon2id or bcrypt on the server. SHA-256 is not a production password-storage KDF.
-- Enforce all permissions on the backend API and Minecraft node agent. Frontend permission checks are UX only.
-- Store roles and permission changes in a trusted database, not localStorage.
-- Protect server operations with server-side ownership checks, audit logs and action-specific authorization.
-- Keep database, node, OAuth and payment secrets out of the browser bundle.
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:3010;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Reload Nginx after validating its configuration. Do not expose port 3010 directly to the public internet.
+
+8. Sign in as the first administrator in Aureon Cloud. Open **Settings → Pterodactyl Integration**, paste the same `AUREON_BRIDGE_TOKEN` from the VPS `.env`, and select **Save & Connect**. The dashboard and Minecraft Hosting page will then load the servers visible to that Pterodactyl Client API account.
+
+For local development, run `npm run api` in one terminal and `npm run dev` in another. Vite proxies `/api` to the local bridge.
+
+## What is and is not real-time
+
+| Panel area | Data source / current status |
+|---|---|
+| Server inventory and state | Live Pterodactyl Client API |
+| CPU, memory, disk and network | Pterodactyl/Wings resource data; refreshed every 10 seconds and streamed for an open server |
+| Console and command dispatch | Pterodactyl server WebSocket and Client API |
+| Start / stop / restart | Pterodactyl Client API power endpoint |
+| File list and plugin/mod folder list | Pterodactyl Client API |
+| Backups | Live list and create request through Pterodactyl |
+| Schedules | Live read-only list |
+| Players and TPS | Not supplied by the standard Pterodactyl resource endpoint; requires a Minecraft query or plugin metrics integration |
+| Physical node CPU/RAM/disk health | Requires the Pterodactyl Application API or a trusted node agent; the current Nodes tab only groups node identifiers reported by the visible servers |
+| Create new server | Not wired yet; requires Pterodactyl Application API plus configured egg, Docker image, allocation and resource templates |
+| Plugin installation/removal, file editing, schedule creation | Not wired yet; current plugin/mod view browses directory contents only |
+| Billing, payments, tickets | Sample/local UI data until a billing/support backend is connected |
+
+## Important security limitation before public launch
+
+The current login, user roles and permission overrides are browser-local prototype features. The bridge token is kept in the current browser session, but anyone with access to that browser session can inspect it. The frontend role checks are not a server-side authorization boundary.
+
+This is suitable only for a controlled single-admin test environment. Before offering the panel to customers or staff, implement backend sessions, server-side role/permission checks, per-user Pterodactyl identity/server mapping, token rotation, audit logging and CSRF/origin protections. Do not give customers a shared administrator bridge token.
+
+## Build
+
+```bash
+npm install
+npm run build
+```
 
 ## License
 
-Not specified yet.
+Not specified.
