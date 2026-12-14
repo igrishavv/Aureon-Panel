@@ -26,8 +26,8 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #9a8cff; outline-offset: 2px; }
-.app-shell { min-height: 100vh; background: radial-gradient(ellipse at 70% -20%, rgba(93, 78, 190, .13), transparent 34%), var(--bg); }
-.sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 250px; display: flex; flex-direction: column; padding: 24px 15px 16px; background: linear-gradient(180deg, #0d1425 0%, #0b1120 100%); border-right: 1px solid var(--border); }
+.app-shell { position:relative; isolation:isolate; min-height: 100vh; background: radial-gradient(ellipse at 70% -20%, rgba(93, 78, 190, .13), transparent 34%), var(--bg); }
+.sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 250px; display: flex; flex-direction: column; padding: 24px 15px 16px; background: linear-gradient(180deg, rgba(13,20,37,.94) 0%, rgba(11,17,32,.92) 100%); backdrop-filter:blur(22px); border-right: 1px solid var(--border); }
 .brand-row { display: flex; align-items: center; gap: 11px; padding: 0 7px 25px; }
 .brand-mark { width: 36px; height: 36px; position: relative; display: grid; place-items: center; color: white; border-radius: 12px; background: linear-gradient(145deg, #a79aff, #6553e9); box-shadow: 0 8px 24px rgba(115, 96, 255, .25); font: 700 19px "Plus Jakarta Sans"; }
 .brand-mark i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #78e6c1; right: 4px; top: 4px; border: 1px solid #7566ed; }
@@ -65,7 +65,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .profile-text strong { color: #dce2f1; font-size: 14px; font-weight: 600; }
 .profile-text small { color: #7886a4; font-size: 13.5px; }
 .main-shell { min-height: 100vh; margin-left: 250px; }
-.topbar { position: sticky; z-index: 10; top: 0; height: 69px; display: flex; align-items: center; justify-content: space-between; padding: 0 38px; border-bottom: 1px solid var(--border); background: rgba(11, 16, 32, .85); backdrop-filter: blur(18px); }
+.topbar { position: sticky; z-index: 10; top: 0; height: 69px; display: flex; align-items: center; justify-content: space-between; padding: 0 38px; border-bottom: 1px solid var(--border); background: rgba(11, 16, 32, .68); backdrop-filter: blur(18px); }
 .topbar-left, .topbar-actions { display: flex; align-items: center; gap: 11px; }
 .topbar-left { color: #6f7d99; font-size: 14.5px; }
 .topbar-left strong { color: #dce2f1; font-weight: 600; }
@@ -533,11 +533,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .top-account strong { color:#e6eaf6; font-size:13.5px; font-weight:600; }
 .top-account small { color:#8290aa; font-size:12.5px; }
 .top-account > svg { color:#8996ad; }
-.account-menu { position:absolute; z-index:40; top:43px; right:0; width:180px; padding:8px; border:1px solid var(--border); border-radius:9px; background:#151f34; box-shadow:0 14px 40px rgba(0,0,0,.35); }
+.account-menu { position:absolute; z-index:60; top:43px; right:0; width:180px; padding:8px; border:1px solid var(--border); border-radius:9px; background:#151f34; box-shadow:0 14px 40px rgba(0,0,0,.35); }
 .account-menu > span { display:block; padding:7px 8px; color:#7886a2; font-size:12.5px; font-weight:700; letter-spacing:1px; }
 .account-menu button { width:100%; padding:9px 8px; color:#c8d1e4; border:0; border-radius:6px; background:transparent; text-align:left; font-size:13.5px; }
 .account-menu button:hover { background:rgba(139,124,255,.1); color:white; }
-.account-menu button.account-signout { margin-top:4px; border-top:1px solid var(--border); border-radius:0 0 6px 6px; color:#ff9ba1; }
+.account-menu button.account-signout { display:flex;align-items:center;justify-content:space-between;margin-top:4px; border-top:1px solid var(--border); border-radius:0 0 6px 6px; color:#ff9ba1; }
 .login-field > svg { flex:0 0 auto; color:#a69bbe; }
 .login-field input { padding-left:7px; }
 .login-providers button { display:flex; align-items:center; justify-content:center; gap:8px; }
@@ -702,15 +702,21 @@ tbody tr:last-child td { border-bottom: 0; }
 .sidebar.collapsed .sidebar-spacer{min-height:10px}
 
 /* Ambient animated background with independent, slow-moving light fields */
-.ambient-background{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict}
-.ambient-orb{position:absolute;display:block;border-radius:50%;filter:blur(68px);opacity:.17;will-change:transform}
-.ambient-orb.orb-violet{width:420px;height:420px;left:22%;top:4%;background:radial-gradient(circle,rgba(137,93,255,.9),transparent 69%);animation:ambient-float-one 42s ease-in-out infinite alternate}
-.ambient-orb.orb-blue{width:360px;height:360px;right:4%;top:44%;background:radial-gradient(circle,rgba(64,112,240,.75),transparent 70%);animation:ambient-float-two 50s ease-in-out infinite alternate}
-.ambient-orb.orb-purple{width:380px;height:380px;left:38%;bottom:-22%;background:radial-gradient(circle,rgba(118,66,216,.7),transparent 70%);animation:ambient-float-three 58s ease-in-out infinite alternate}
-.ambient-grid{position:absolute;inset:0;opacity:.10;background-image:linear-gradient(rgba(159,147,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(159,147,255,.08) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
+.ambient-background{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;background:radial-gradient(ellipse at 72% 18%,rgba(91,43,183,.20),transparent 42%),radial-gradient(ellipse at 34% 84%,rgba(54,37,142,.18),transparent 48%)}
+.ambient-background:before,.ambient-background:after{content:"";position:absolute;inset:-28%;pointer-events:none;border:1px solid transparent;border-radius:48%;transform:rotate(-18deg);will-change:transform,opacity}
+.ambient-background:before{border-top-color:rgba(168,87,255,.28);border-bottom-color:rgba(104,58,220,.14);filter:drop-shadow(0 0 12px rgba(151,68,255,.28));animation:ambient-ribbon-one 34s ease-in-out infinite alternate}
+.ambient-background:after{inset:-42% -18%;border-top-color:rgba(105,76,255,.2);border-bottom-color:rgba(176,72,255,.12);filter:drop-shadow(0 0 18px rgba(117,70,255,.22));animation:ambient-ribbon-two 46s ease-in-out infinite alternate}
+.ambient-orb{position:absolute;display:block;border-radius:50%;filter:blur(76px);opacity:.26;will-change:transform}
+.ambient-orb.orb-violet{width:520px;height:520px;left:20%;top:0;background:radial-gradient(circle,rgba(137,93,255,.95),transparent 69%);animation:ambient-float-one 42s ease-in-out infinite alternate}
+.ambient-orb.orb-blue{width:440px;height:440px;right:1%;top:38%;background:radial-gradient(circle,rgba(64,112,240,.8),transparent 70%);animation:ambient-float-two 50s ease-in-out infinite alternate}
+.ambient-orb.orb-purple{width:480px;height:480px;left:34%;bottom:-24%;background:radial-gradient(circle,rgba(148,66,216,.82),transparent 70%);animation:ambient-float-three 58s ease-in-out infinite alternate}
+.ambient-grid{position:absolute;inset:0;opacity:.13;background-image:linear-gradient(rgba(159,147,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(159,147,255,.10) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,black,transparent 86%)}
 @keyframes ambient-float-one{0%{transform:translate3d(-8%,0,0) scale(.94)}100%{transform:translate3d(14%,18%,0) scale(1.1)}}
 @keyframes ambient-float-two{0%{transform:translate3d(8%,10%,0) scale(.9)}100%{transform:translate3d(-15%,-14%,0) scale(1.08)}}
 @keyframes ambient-float-three{0%{transform:translate3d(-12%,-5%,0) scale(1)}100%{transform:translate3d(12%,8%,0) scale(.9)}}
+@keyframes ambient-ribbon-one{0%{transform:translate3d(-2%,1%,0) rotate(-18deg) scale(1)}100%{transform:translate3d(3%,-2%,0) rotate(-13deg) scale(1.08)}}
+@keyframes ambient-ribbon-two{0%{transform:translate3d(2%,-1%,0) rotate(14deg) scale(1.04)}100%{transform:translate3d(-3%,2%,0) rotate(19deg) scale(.96)}}
+@media(prefers-reduced-motion:reduce){.ambient-orb,.ambient-background:before,.ambient-background:after{animation:none!important}}
 .main-shell>*{position:relative;z-index:1}
 @media(max-width:700px){
   .sidebar-toggle{display:none}
