@@ -1,10 +1,10 @@
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  Activity, AlertTriangle, Check, CircleDollarSign, Cloud,
+  Activity, AlertTriangle, Check, CircleDollarSign,
   FileText, LifeBuoy, LockKeyhole, Plus, Server,
   ShieldCheck, Ticket, Users, X,
 } from "lucide-react";
-import { initialInstances, nodes, tickets } from "./data";
+import { nodes, tickets } from "./data";
 import {
   createAccountRecord, getEffectivePermissions, hasPermission,
   PERMISSIONS, ROLE_DEFINITIONS, saveAccounts, updateAccountPermission,
@@ -33,15 +33,14 @@ const permissionDescriptions: Record<Permission, string> = {
 };
 
 const allServers = [
-  { id: "mc-1008", name: "Thunder SMP", type: "Minecraft", node: "mum-node-01", status: "Online", address: "play.thunderclouds.bond" },
-  { id: "mc-1007", name: "Draconic SMP", type: "Minecraft", node: "mum-node-01", status: "Online", address: "draconic.aureon.cloud" },
-  { id: "ac-vm-2048", name: "Aureon-Node-01", type: "VPS", node: "mum-node-01", status: "Running", address: "103.174.82.41" },
-  { id: "ac-vm-2047", name: "Web-Server", type: "VPS", node: "del-node-02", status: "Running", address: "103.174.82.42" },
+  { id: "mc-1008", name: "Thunder SMP", type: "Paper · Java", node: "mum-node-01", status: "Online", address: "play.thunderclouds.bond" },
+  { id: "mc-1007", name: "Draconic SMP", type: "Purpur · Java", node: "mum-node-01", status: "Online", address: "draconic.aureon.cloud" },
+  { id: "mc-1005", name: "Lobby", type: "Velocity Proxy", node: "del-node-02", status: "Offline", address: "lobby.aureon.cloud" },
 ];
 
 const invoices = [
   { id: "INV-7842", customer: "Rishav Yadav", service: "Minecraft Server (Pro)", amount: "₹399.00", status: "Paid" },
-  { id: "INV-7691", customer: "Rishav Yadav", service: "VPS (32 GB)", amount: "₹1,299.00", status: "Paid" },
+  { id: "INV-7691", customer: "Rishav Yadav", service: "Minecraft Network (Pro)", amount: "₹1,299.00", status: "Paid" },
   { id: "INV-7622", customer: "Aarav Sharma", service: "Minecraft Server", amount: "₹249.00", status: "Due" },
 ];
 
@@ -111,7 +110,7 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
 
   return <div className="admin-panel">
     <div className="admin-page-heading">
-      <div><span className="admin-eyebrow">AUREON CLOUD / ADMINISTRATION</span><h1>Admin Panel</h1><p>Manage your hosting platform, users, nodes, services and operations.</p></div>
+      <div><span className="admin-eyebrow">AUREON CLOUD / ADMINISTRATION</span><h1>Admin Panel</h1><p>Manage Minecraft nodes, game servers, players, billing and support.</p></div>
       <div className="admin-current-user"><span className="admin-avatar">{currentUser.name.split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</span><div><strong>{currentUser.name}</strong><small>{ROLE_DEFINITIONS[currentUser.role].label}</small></div></div>
     </div>
 
@@ -124,8 +123,8 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
 
     {activeTab === "overview" && <div className="admin-content">
       <div className="admin-stat-grid">
-        <div className="admin-stat"><span><Server size={16}/> Total VPS</span><strong>{initialInstances.length}</strong><small>Sample inventory</small></div>
-        <div className="admin-stat"><span><Cloud size={16}/> Game servers</span><strong>3</strong><small>Minecraft and proxy services</small></div>
+        <div className="admin-stat"><span><Server size={16}/> Minecraft Servers</span><strong>{allServers.length}</strong><small>Java and proxy instances</small></div>
+        <div className="admin-stat"><span><Gamepad2 size={16}/> Online Players</span><strong>99</strong><small>Across Minecraft servers</small></div>
         <div className="admin-stat"><span><Users size={16}/> Accounts</span><strong>{accounts.length}</strong><small>Browser-local account directory</small></div>
         <div className="admin-stat"><span><Activity size={16}/> Nodes</span><strong>{nodes.length}</strong><small>Sample node inventory</small></div>
       </div>
@@ -143,11 +142,11 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
     </div>}
 
     {activeTab === "nodes" && hasPermission(currentUser, "nodes.manage") && <div className="admin-content">
-      <div className="admin-section-heading"><div><h2>Virtualization nodes</h2><p>Node health and capacity overview.</p></div><button className="admin-action primary" onClick={() => demoAction("Register node", "New virtualization node")}><Plus size={14}/> Register node</button></div>
-      <div className="admin-node-grid">{nodes.map((node) => <article className="admin-card admin-node" key={node.name}><div className="admin-card-heading"><div><h2>{node.name}</h2><p>{node.location} · {node.hypervisor}</p></div><span className={node.status === "Healthy" ? "admin-status good" : "admin-status warning"}>{node.status}</span></div><div className="admin-node-meters"><label>CPU <strong>{node.cpu}%</strong><i><b style={{width: node.cpu + "%"}}/></i></label><label>Memory <strong>{node.memory}%</strong><i><b style={{width: node.memory + "%"}}/></i></label><label>Storage <strong>{node.disk}%</strong><i><b style={{width: node.disk + "%"}}/></i></label></div><div className="admin-node-actions"><span>{node.instances} instances</span><button onClick={() => demoAction("Node details", node.name)}>Details</button><button onClick={() => demoAction("Drain node", node.name)}>Drain</button></div></article>)}</div>
+      <div className="admin-section-heading"><div><h2>Minecraft hosting nodes</h2><p>Health and capacity for nodes running Minecraft servers.</p></div><button className="admin-action primary" onClick={() => demoAction("Register node", "New Minecraft node")}><Plus size={14}/> Register Minecraft node</button></div>
+      <div className="admin-node-grid">{nodes.map((node) => <article className="admin-card admin-node" key={node.name}><div className="admin-card-heading"><div><h2>{node.name}</h2><p>{node.location} · {node.hypervisor}</p></div><span className={node.status === "Healthy" ? "admin-status good" : "admin-status warning"}>{node.status}</span></div><div className="admin-node-meters"><label>CPU <strong>{node.cpu}%</strong><i><b style={{width: node.cpu + "%"}}/></i></label><label>Memory <strong>{node.memory}%</strong><i><b style={{width: node.memory + "%"}}/></i></label><label>Storage <strong>{node.disk}%</strong><i><b style={{width: node.disk + "%"}}/></i></label></div><div className="admin-node-actions"><span>{node.instances} game servers</span><button onClick={() => demoAction("Node details", node.name)}>Details</button><button onClick={() => demoAction("Drain node", node.name)}>Drain</button></div></article>)}</div>
     </div>}
 
-    {activeTab === "servers" && hasPermission(currentUser, "servers.manage") && <div className="admin-content"><div className="admin-section-heading"><div><h2>All servers</h2><p>Combined VPS and Minecraft service inventory.</p></div><button className="admin-action primary" onClick={() => demoAction("Create service", "New VPS or Minecraft server")}><Plus size={14}/> Create service</button></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>SERVER</th><th>TYPE</th><th>NODE</th><th>ADDRESS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{allServers.map((server) => <tr key={server.id}><td><strong>{server.name}</strong><small>{server.id}</small></td><td>{server.type}</td><td>{server.node}</td><td className="admin-mono">{server.address}</td><td><span className="admin-status good">{server.status}</span></td><td><button onClick={() => demoAction("Restart", server.name)}>Restart</button><button onClick={() => demoAction("Suspend", server.name)}>Suspend</button></td></tr>)}</tbody></table></div></div>}
+    {activeTab === "servers" && hasPermission(currentUser, "servers.manage") && <div className="admin-content"><div className="admin-section-heading"><div><h2>All servers</h2><p>All hosted Minecraft Java, modded and proxy servers.</p></div><button className="admin-action primary" onClick={() => demoAction("Create service", "New Minecraft or proxy server")}><Plus size={14}/> Create Minecraft server</button></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>SERVER</th><th>TYPE</th><th>NODE</th><th>ADDRESS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{allServers.map((server) => <tr key={server.id}><td><strong>{server.name}</strong><small>{server.id}</small></td><td>{server.type}</td><td>{server.node}</td><td className="admin-mono">{server.address}</td><td><span className="admin-status good">{server.status}</span></td><td><button onClick={() => demoAction("Restart", server.name)}>Restart</button><button onClick={() => demoAction("Suspend", server.name)}>Suspend</button></td></tr>)}</tbody></table></div></div>}
 
     {activeTab === "users" && hasPermission(currentUser, "users.manage") && <div className="admin-content">
       <div className="admin-section-heading"><div><h2>Users & permissions</h2><p>Create role accounts and override individual permissions.</p></div><span className="admin-role-pill">{accounts.length} accounts</span></div>
