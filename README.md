@@ -10,6 +10,12 @@ Aureone Panel is designed as a customer and operator control plane for a VPS hos
 
 ### First UI pass
 
+- Dedicated Minecraft hosting workspace alongside VPS management
+- Minecraft server inventory and per-server overview
+- Java server software/version selection UI (Paper, Purpur, Vanilla, Fabric, Forge, Velocity)
+- Simulated power controls, console preview, player list, backups and schedules
+- Minecraft server create flow with memory allocation selection
+
 - Responsive dark dashboard with a collapsible navigation rail
 - Overview cards for instances, resource usage, invoices, and node health
 - Searchable VPS inventory with status filters

@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, ArrowDown, ArrowUpRight, Archive, Check, ChevronLeft, ChevronRight,
-  Circle, Clock3, CloudDownload, Code2, Copy, Cpu, Database, Download,
-  FileCode2, FileText, Gamepad2, HardDrive, ListChecks, MemoryStick, MoreHorizontal,
-  Play, Plus, Power, RefreshCw, Search, Server, Settings2, Shield, Sparkles,
-  TerminalSquare, Users, Wifi, X, Zap
+  Activity, ArrowUpRight, Archive, Check, ChevronRight, Circle, Clock3,
+  Code2, Copy, Cpu, FileCode2, FileText, Gamepad2, HardDrive, MemoryStick,
+  Play, Plus, Power, RefreshCw, Search, Settings2, Shield, Sparkles,
+  TerminalSquare, Users, Wifi, X
 } from "lucide-react";
 import "./minecraft.css";
 
@@ -68,12 +67,12 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: st
   return <div className="mc-metric"><div className="mc-metric-top"><span>{label}</span><i><Icon size={16} /></i></div><strong>{value}</strong><small>{detail}</small></div>;
 }
 
-function PageTitle({ title, detail, action }: { title: string; detail: string; action?: React.ReactNode }) {
+function PageTitle({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) {
   return <div className="mc-page-title"><div><span className="mc-eyebrow">GAME HOSTING</span><h1>{title}</h1><p>{detail}</p></div>{action}</div>;
 }
 
 function McButton({ children, onClick, tone = "normal" }: { children: React.ReactNode; onClick: () => void; tone?: "normal" | "primary" | "danger" }) {
-  return <button className={"mc-button " + tone} onClick={onClick}>{children}</button>;
+  return <button type="button" className={"mc-button " + tone} onClick={onClick}>{children}</button>;
 }
 
 export default function MinecraftHub({ onToast }: { onToast: (title: string, message?: string) => void }) {
@@ -110,7 +109,7 @@ export default function MinecraftHub({ onToast }: { onToast: (title: string, mes
     announce(action + " request queued");
   }
 
-  function createServer(event: React.FormEvent<HTMLFormElement>) {
+  function createServer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const safeName = name.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-");
     const server: GameServer = {
@@ -151,7 +150,6 @@ export default function MinecraftHub({ onToast }: { onToast: (title: string, mes
   if (!selected) return null;
 
   return <div className="minecraft-hub">
-    {!tab || tab === "Overview" && selectedId === "" ? null : null}
     <PageTitle title="Minecraft hosting" detail="Deploy and manage Minecraft Java servers, game proxies and player communities." action={<McButton tone="primary" onClick={() => setCreating(true)}><Plus size={15} /> Create game server</McButton>} />
 
     <div className="mc-summary-grid">
