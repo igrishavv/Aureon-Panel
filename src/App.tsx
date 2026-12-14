@@ -28,7 +28,7 @@ const navManagement: { id: View; label: string; icon: typeof Home }[] = [
   { id: "affiliates", label: "Affiliates", icon: Users },
 ];
 
-function AureonMark({ large = false }: { large?: boolean }) {
+function AureoneMark({ large = false }: { large?: boolean }) {
   return <span className={large ? "aureone-mark large" : "aureone-mark"}>
     <img src="/aureon-logo.png" alt="Aureon Cloud" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
   </span>;
@@ -109,7 +109,7 @@ function LoginScreen({
   return <div className="login-screen">
     <div className="login-orb orb-one" /><div className="login-orb orb-two" />
     <div className="login-card">
-      <div className="login-brand"><AureonMark large /><strong>Aureon Cloud</strong></div>
+      <div className="login-brand"><AureoneMark large /><strong>Aureon Cloud</strong></div>
       <div className="login-heading"><h1>{setupMode ? "Create Super Admin" : "Welcome Back"}</h1><p>{setupMode ? "Set up the first administrator for this browser." : "Sign in to your Aureon Cloud account."}</p></div>
       <form onSubmit={submit}>
         {setupMode && <label className="login-field"><span>Full Name</span><Users size={15}/><input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} placeholder="Your name"/></label>}
@@ -214,7 +214,7 @@ export default function App() {
     setShowMobileNav(false);
   }
 
-  if (!authReady) return <div className="login-screen"><div className="login-brand"><AureonMark large/><strong>Aureon Cloud</strong></div></div>;
+  if (!authReady) return <div className="login-screen"><div className="login-brand"><AureoneMark large/><strong>Aureon Cloud</strong></div></div>;
   if (!currentUser) return <LoginScreen needsSetup={accounts.length === 0} notice={notice} onLogin={handleLogin} onBootstrap={handleBootstrap} onNotify={toast} />;
 
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
@@ -228,7 +228,7 @@ export default function App() {
       {showMobileNav && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setShowMobileNav(false)} />}
       <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "")}>
         <div className="brand-row">
-          <AureonMark />
+          <AureoneMark />
           <div className="brand-copy"><strong>Aureon Cloud</strong><small>MINECRAFT HOSTING PANEL</small></div>
           <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
         </div>
