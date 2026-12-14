@@ -11,16 +11,19 @@ import {
 import { activities, initialInstances, invoices, nodes, tickets, type Instance, type InstanceStatus } from "./data";
 import MinecraftHub from "./MinecraftHub";
 
-type View = "overview" | "instances" | "minecraft" | "networks" | "billing" | "support" | "nodes" | "customers" | "settings" | "instance";
+type View = "overview" | "instances" | "minecraft" | "gameServers" | "networks" | "billing" | "support" | "affiliates" | "nodes" | "customers" | "settings" | "instance";
 type Notice = { title: string; message?: string };
 
-const navPrimary: { id: View; label: string; icon: typeof Home }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "instances", label: "VPS instances", icon: Server },
-  { id: "minecraft", label: "Minecraft", icon: Gamepad2 },
-  { id: "networks", label: "Networking", icon: Network },
+const navHosting: { id: View; label: string; icon: typeof Home }[] = [
+  { id: "minecraft", label: "Minecraft Hosting", icon: Gamepad2 },
+  { id: "instances", label: "VPS Hosting", icon: Server },
+  { id: "gameServers", label: "Game Servers", icon: Layers3 },
+];
+
+const navManagement: { id: View; label: string; icon: typeof Home }[] = [
   { id: "billing", label: "Billing", icon: CreditCard },
-  { id: "support", label: "Support", icon: Headphones },
+  { id: "support", label: "Tickets", icon: Ticket },
+  { id: "affiliates", label: "Affiliates", icon: Users },
 ];
 
 const navAdmin: { id: View; label: string; icon: typeof Home }[] = [
@@ -29,7 +32,17 @@ const navAdmin: { id: View; label: string; icon: typeof Home }[] = [
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
-function IconButton({ children, label, onClick }: { children: React.ReactNode; label: string; onClick?: () => void }) {
+function AureoneMark({ large = false }: { large?: boolean }) {
+  return <span className={large ? "aureone-mark large" : "aureone-mark"} aria-hidden="true">
+    <svg viewBox="0 0 40 40" role="img">
+      <path d="M4 32 16.2 7.1c1.6-3.2 5.1-3.2 6.8 0L36 32h-9.1L19.7 17.3 12.8 32H4Z" fill="url(#aureoneLogoGradient)" />
+      <path d="m18.2 32 5.1-10.4 5.1 10.4h-10.2Z" fill="#c6bcff" opacity=".96" />
+      <defs><linearGradient id="aureoneLogoGradient" x1="5" y1="5" x2="35" y2="34"><stop stopColor="#c4baff"/><stop offset=".52" stopColor="#936fff"/><stop offset="1" stopColor="#613be0"/></linearGradient></defs>
+    </svg>
+  </span>;
+}
+
+function IconButtonfunction IconButton({ children, label, onClick }: { children: React.ReactNode; label: string; onClick?: () => void }) {
   return <button className="icon-button" aria-label={label} title={label} onClick={onClick}>{children}</button>;
 }
 
@@ -87,7 +100,34 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
   );
 }
 
+
+function LoginScreen({ onSignIn, onNotify }: { onSignIn: () => void; onNotify: (title: string, message?: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  return <div className="login-screen">
+    <div className="login-orb orb-one" /><div className="login-orb orb-two" />
+    <div className="login-card">
+      <div className="login-brand"><AureoneMark large /><strong>Aureone Panel</strong></div>
+      <div className="login-heading"><h1>Welcome Back</h1><p>Sign in to your account</p></div>
+      <form onSubmit={(event) => { event.preventDefault(); onSignIn(); onNotify("Preview session started", "Authentication is a visual prototype. Connect the auth API before production."); }}>
+        <label className="login-field"><span>Email Address</span><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
+        <label className="login-field password-field"><span>Password</span><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></label>
+        <div className="login-options"><label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Remember me</label><button type="button" onClick={() => onNotify("Password reset", "Password recovery will be connected to the authentication service.")}>Forgot password?</button></div>
+        <button className="login-submit" type="submit">Sign In <ArrowUpRight size={15} /></button>
+      </form>
+      <div className="login-separator"><span>or continue with</span></div>
+      <div className="login-providers"><button type="button" onClick={() => onNotify("Discord login", "Discord OAuth is not connected yet.")}>Discord</button><button type="button" onClick={() => onNotify("Google login", "Google OAuth is not connected yet.")}>Google</button></div>
+      <p className="login-register">Don't have an account? <button type="button" onClick={() => onNotify("Create account", "Customer registration will be connected to the authentication service.")}>Create Account</button></p>
+      <div className="login-demo-note"><ShieldCheck size={13} /> Preview mode · No credentials are sent anywhere</div>
+    </div>
+    <div className="login-footer">AUREONE CLOUD <span>·</span> YOUR INFRASTRUCTURE, SIMPLIFIED</div>
+  </div>;
+}
+
 export default function App() {
+  const [authenticated, setAuthenticated] = useState(false);
   const [view, setView] = useState<View>("overview");
   const [instances, setInstances] = useState<Instance[]>(initialInstances);
   const [selectedId, setSelectedId] = useState("ac-vm-2048");
@@ -154,6 +194,8 @@ export default function App() {
     toast("Instance request created", "This is a local UI demo. Connect the provisioning API to create a real VPS.");
   }
 
+  if (!authenticated) return <LoginScreen onSignIn={() => setAuthenticated(true)} onNotify={toast} />;
+
   function renderSidebarItem(item: { id: View; label: string; icon: typeof Home }) {
     const Icon = item.icon;
     const active = view === item.id || (view === "instance" && item.id === "instances");
@@ -165,12 +207,13 @@ export default function App() {
       {showMobileNav && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setShowMobileNav(false)} />}
       <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "")}>
         <div className="brand-row">
-          <div className="brand-mark"><span>A</span><i /></div>
-          <div className="brand-copy"><strong>aureone</strong><small>CONTROL PLANE</small></div>
+          <AureoneMark />
+          <div className="brand-copy"><strong>Aureone Panel</strong><small>YOUR CLOUD CONTROL PLANE</small></div>
           <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
         </div>
         <div className="workspace-switch"><div className="workspace-avatar">AC</div><div><strong>Aureone Cloud</strong><small>Personal workspace</small></div><ChevronDown size={15} /></div>
-        <div className="nav-section"><span className="nav-caption">WORKSPACE</span>{navPrimary.map(renderSidebarItem)}</div>
+        <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
+        <div className="nav-section admin-nav"><span className="nav-caption">MANAGEMENT</span>{navManagement.map(renderSidebarItem)}</div>
         <div className="nav-section admin-nav"><span className="nav-caption">ADMINISTRATION</span>{navAdmin.map(renderSidebarItem)}</div>
         <div className="sidebar-spacer" />
         <div className="help-card"><div className="help-icon"><Sparkles size={16} /></div><strong>Need a hand?</strong><p>Our cloud team is here to help you.</p><button onClick={() => go("support")}>Visit support <ArrowUpRight size={13} /></button></div>
@@ -193,6 +236,8 @@ export default function App() {
           {view === "overview" && <Overview instances={instances} onCreate={() => setShowCreate(true)} onOpen={openInstance} onNavigate={go} />}
           {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} />}
           {view === "minecraft" && <MinecraftHub onToast={toast} />}
+          {view === "gameServers" && <GameServersPage onOpen={() => go("minecraft")} />}
+          {view === "affiliates" && <AffiliatesPage onToast={toast} />}
           {view === "instance" && selected && <InstancePage instance={selected} onBack={() => go("instances")} onPower={performPower} onToast={toast} />}
           {view === "networks" && <NetworksPage onToast={toast} />}
           {view === "billing" && <BillingPage onToast={toast} />}
@@ -225,43 +270,44 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
 }
 
 function Overview({ instances, onCreate, onOpen, onNavigate }: { instances: Instance[]; onCreate: () => void; onOpen: (instance: Instance) => void; onNavigate: (view: View) => void }) {
-  const running = instances.filter((instance) => instance.status === "Running").length;
-  return (
-    <>
-      <PageHeading eyebrow="MONDAY, DECEMBER 14, 2026" title="Good afternoon, Rishav" description="Here's what's happening across your cloud infrastructure today." action={<button className="button button-primary" onClick={onCreate}><Plus size={16} /> Deploy instance</button>} />
-      <div className="welcome-strip"><div className="welcome-symbol"><Cloud size={23} /></div><div><strong>Your cloud, in one clear view.</strong><p>Manage your compute, networking and billing from a single workspace.</p></div><div className="welcome-end"><span><i className="live-pulse" /> Platform status: Operational</span><button onClick={() => onNavigate("nodes")}>View infrastructure <ArrowUpRight size={14} /></button></div></div>
-      <div className="metric-grid">
-        <MetricCard title="Total instances" value={String(instances.length).padStart(2, "0")} detail={running + " currently running"} icon={Server} change="+2 this month" />
-        <MetricCard title="Compute allocation" value="72 vCPU" detail="Across 3 active nodes" icon={Cpu} change="+12.5%" trend="up" />
-        <MetricCard title="Memory provisioned" value="48 GB" detail="34.2 GB allocated to running" icon={Database} change="68% utilized" trend="down" />
-        <MetricCard title="Outstanding balance" value="₹3,499" detail="Next payment · Dec 15" icon={Wallet} change="1 invoice due" trend="down" />
-      </div>
-      <div className="dashboard-grid">
-        <section className="panel chart-panel">
-          <div className="panel-heading"><div><h2>Resource utilization</h2><p>Aggregate usage across your instances</p></div><button className="select-like" onClick={() => onNavigate("instances")}>Last 24 hours <ChevronDown size={14} /></button></div>
-          <div className="chart-stats"><div><span className="chart-stat-label">CPU usage</span><strong>42.8%</strong><em className="positive"><ArrowDownRight size={13} /> 4.2%</em></div><div><span className="chart-stat-label">Memory usage</span><strong>68.4%</strong><em className="negative"><ArrowUpRight size={13} /> 2.1%</em></div><div><span className="chart-stat-label">Network I/O</span><strong>128.6 <small>Mbps</small></strong><em className="positive"><ArrowDownRight size={13} /> 8.6%</em></div></div>
-          <AreaChart />
-        </section>
-        <section className="panel health-panel">
-          <div className="panel-heading"><div><h2>Infrastructure health</h2><p>Your compute fleet at a glance</p></div><button className="more-button" aria-label="More options"><Ellipsis size={19} /></button></div>
-          <div className="health-overall"><div className="health-ring"><div><strong>96</strong><small>/ 100</small></div></div><div><strong>Everything looks good</strong><p>All active nodes responding normally.</p><span className="health-tag"><i /> Healthy status</span></div></div>
-          <div className="health-metrics"><div><span>CPU capacity</span><strong>64%</strong><UsageBar value={64} /></div><div><span>Memory capacity</span><strong>77%</strong><UsageBar value={77} color="green" /></div><div><span>Storage capacity</span><strong>58%</strong><UsageBar value={58} color="orange" /></div></div>
-          <button className="text-link full-link" onClick={() => onNavigate("nodes")}>Explore infrastructure <ArrowRightIcon /></button>
-        </section>
-      </div>
-      <div className="lower-grid">
-        <section className="panel instances-panel">
-          <div className="panel-heading"><div><h2>Recent instances</h2><p>Your latest compute resources</p></div><button className="text-link" onClick={() => onNavigate("instances")}>View all <ArrowRightIcon /></button></div>
-          <div className="table-scroll"><table><thead><tr><th>INSTANCE</th><th>STATUS</th><th>RESOURCES</th><th>IP ADDRESS</th><th /></tr></thead><tbody>{instances.slice(0, 4).map((instance) => <tr key={instance.id} onClick={() => onOpen(instance)} className="clickable-row"><td><div className="instance-cell"><span className="instance-icon"><Server size={16} /></span><span><strong>{instance.name}</strong><small>{instance.id}</small></span></div></td><td><StatusPill status={instance.status} /></td><td><span className="resource-inline">{instance.vcpu} vCPU <i /> {instance.ram} GB</span></td><td className="mono">{instance.ipv4}</td><td><ChevronRight size={16} className="row-arrow" /></td></tr>)}</tbody></table></div>
-        </section>
-        <section className="panel activity-panel">
-          <div className="panel-heading"><div><h2>Recent activity</h2><p>Latest events from your account</p></div><button className="more-button" aria-label="Activity options"><Ellipsis size={19} /></button></div>
-          <div className="activity-list">{activities.slice(0, 4).map((item, index) => <div className="activity-item" key={item.title}><span className={"activity-marker " + item.kind}>{index === 0 ? <Check size={12} /> : index === 1 ? <FileText size={12} /> : index === 2 ? <KeyRound size={12} /> : <Power size={12} />}</span><div><strong>{item.title}</strong><p>{item.detail}</p><small>{item.time}</small></div></div>)}</div>
-          <button className="text-link full-link" onClick={() => onNavigate("support")}>View activity log <ArrowRightIcon /></button>
-        </section>
-      </div>
-    </>
-  );
+  return <>
+    <PageHeading eyebrow="AUREONE CLOUD / CUSTOMER PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureone Panel." action={<div className="dashboard-actions"><button className="button button-ghost" onClick={() => onNavigate("instances")}><Server size={14}/> Create VPS</button><button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button></div>} />
+    <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after node integration</span></div>
+    <div className="metric-grid">
+      <MetricCard title="Active Servers" value="2" detail="Minecraft + VPS" icon={Server} change="+100%" />
+      <MetricCard title="Total RAM" value="24 GB" detail="Allocated memory" icon={Cpu} change="+12%" />
+      <MetricCard title="Total Storage" value="320 GB" detail="NVMe allocation" icon={HardDrive} change="+8%" />
+      <MetricCard title="Total Players" value="14" detail="Across game servers" icon={Users} change="+27%" />
+    </div>
+    <div className="dashboard-grid reference-dashboard-grid">
+      <section className="panel chart-panel">
+        <div className="panel-heading"><div><h2>Resource Usage</h2><p>Aggregate resource consumption across your services</p></div><button className="select-like" onClick={() => onNavigate("instances")}>Last 24 hours <ChevronDown size={14}/></button></div>
+        <div className="chart-stats"><div><span className="chart-stat-label">CPU usage</span><strong>32%</strong><em className="positive"><ArrowDownRight size={13}/> 4.2%</em></div><div><span className="chart-stat-label">RAM usage</span><strong>56%</strong><em className="positive"><ArrowDownRight size={13}/> 2.1%</em></div><div><span className="chart-stat-label">Disk usage</span><strong>37%</strong><em className="positive"><ArrowDownRight size={13}/> 1.8%</em></div></div>
+        <AreaChart/>
+      </section>
+      <section className="panel dashboard-services">
+        <div className="panel-heading"><div><h2>Your Servers</h2><p>Services across your account</p></div><button className="text-link" onClick={() => onNavigate("minecraft")}>View All <ArrowUpRight size={14}/></button></div>
+        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Thunder SMP</strong><small>Minecraft · Paper 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 12 / 100</span><ChevronRight size={15}/></button>
+        <button className="dashboard-server-row" onClick={() => onOpen(instances.find((instance) => instance.status === "Running") ?? instances[0])}><span className="dashboard-service-icon vps"><Server size={18}/></span><span className="dashboard-service-copy"><strong>Dev VPS</strong><small>Ubuntu 24.04 LTS</small></span><StatusPill status="Running"/><span className="dashboard-service-extra">CPU 0%</span><ChevronRight size={15}/></button>
+        <div className="dashboard-service-foot"><span><i/> 2 services online</span><button onClick={() => onNavigate("gameServers")}>Manage game servers <ArrowUpRight size={13}/></button></div>
+      </section>
+    </div>
+    <div className="lower-grid">
+      <section className="panel instances-panel">
+        <div className="panel-heading"><div><h2>VPS Hosting</h2><p>Your virtual private servers</p></div><button className="text-link" onClick={() => onNavigate("instances")}>View all <ArrowUpRight size={14}/></button></div>
+        <div className="table-scroll"><table><thead><tr><th>INSTANCE</th><th>STATUS</th><th>RESOURCES</th><th>IP ADDRESS</th><th/></tr></thead><tbody>{instances.slice(0,3).map((instance) => <tr key={instance.id} onClick={() => onOpen(instance)} className="clickable-row"><td><div className="instance-cell"><span className="instance-icon"><Server size={16}/></span><span><strong>{instance.name}</strong><small>{instance.id}</small></span></div></td><td><StatusPill status={instance.status}/></td><td><span className="resource-inline">{instance.vcpu} vCPU <i/> {instance.ram} GB</span></td><td className="mono">{instance.ipv4}</td><td><ChevronRight size={16} className="row-arrow"/></td></tr>)}</tbody></table></div>
+      </section>
+      <section className="panel activity-panel">
+        <div className="panel-heading"><div><h2>Quick Access</h2><p>Common hosting actions</p></div></div>
+        <div className="quick-access-grid">
+          <button onClick={() => onNavigate("minecraft")}><Gamepad2 size={17}/><span><strong>Minecraft Hosting</strong><small>Manage game servers</small></span><ArrowUpRight size={14}/></button>
+          <button onClick={() => onNavigate("instances")}><Server size={17}/><span><strong>VPS Hosting</strong><small>Manage virtual machines</small></span><ArrowUpRight size={14}/></button>
+          <button onClick={() => onNavigate("billing")}><Wallet size={17}/><span><strong>Billing</strong><small>Plans and invoices</small></span><ArrowUpRight size={14}/></button>
+          <button onClick={() => onNavigate("support")}><Ticket size={17}/><span><strong>Support tickets</strong><small>Get customer assistance</small></span><ArrowUpRight size={14}/></button>
+        </div>
+      </section>
+    </div>
+  </>;
 }
 
 function ArrowRightIcon() { return <ArrowUpRight size={14} />; }
@@ -301,11 +347,53 @@ function NetworksPage({ onToast }: { onToast: (title: string, message?: string) 
 }
 
 function BillingPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
-  return <><PageHeading eyebrow="FINANCE" title="Billing & usage" description="Track payments, invoices and your monthly resource spend." action={<button className="button button-ghost" onClick={() => onToast("Billing history exported", "Your billing CSV will be ready once payment integration is enabled.")}><Download size={15} /> Export history</button>} /><div className="billing-highlight"><div><span className="eyebrow">CURRENT BALANCE</span><strong>₹3,499.00</strong><p>Payment due by December 15, 2026</p><button className="button button-primary" onClick={() => onToast("Payment gateway not connected", "Connect a payment provider before accepting payments.")}>Pay outstanding balance <ArrowUpRight size={14} /></button></div><div className="billing-art"><Wallet size={74} strokeWidth={1} /><span> AUREONE CLOUD</span></div></div><div className="metric-grid three-metrics"><MetricCard title="Monthly spend" value="₹3,499" detail="Current billing period" icon={CreditCard} /><MetricCard title="Next invoice" value="Dec 15" detail="1 invoice pending" icon={FileText} /><MetricCard title="Payment method" value="Not added" detail="Add a payment method" icon={ShieldCheck} /></div><section className="panel full-panel"><div className="panel-heading"><div><h2>Invoices</h2><p>Your recent billing documents</p></div><button className="text-link" onClick={() => onToast("Invoice archive", "All invoices are shown in this prototype.")}>View archive <ArrowUpRight size={14} /></button></div><div className="table-scroll"><table className="data-table"><thead><tr><th>INVOICE</th><th>ISSUED</th><th>DUE DATE</th><th>AMOUNT</th><th>STATUS</th><th /></tr></thead><tbody>{invoices.map((invoice) => <tr key={invoice.id}><td className="strong-cell">{invoice.id}</td><td>{invoice.date}</td><td>{invoice.due}</td><td className="strong-cell">{invoice.amount}</td><td><StatusPill status={invoice.status} /></td><td><IconButton label="Download invoice" onClick={() => onToast("Invoice download unavailable", "PDF generation will be connected to the billing service.")}><Download size={15} /></IconButton></td></tr>)}</tbody></table></div></section></>;
+  const [tab, setTab] = useState("Invoices");
+  const rows = [
+    { id:"INV-7842", description:"Minecraft Server (Pro)", amount:"₹399.00", status:"Paid", date:"27 Nov 2026" },
+    { id:"INV-7691", description:"VPS (32 GB)", amount:"₹1,299.00", status:"Paid", date:"20 Nov 2026" },
+    { id:"INV-7520", description:"Additional IPv4 allocation", amount:"₹149.00", status:"Paid", date:"12 Nov 2026" },
+  ];
+  return <>
+    <PageHeading eyebrow="MANAGEMENT / BILLING" title="Billing" description="Manage your plans, invoices, wallet and payments." action={<button className="button button-primary" onClick={() => onToast("Add funds", "Payment gateway integration is required before wallet top-ups can be processed.")}><Plus size={15}/> Add Funds</button>} />
+    <div className="billing-summary-grid">
+      <section className="billing-summary-card"><span>Wallet Balance</span><strong>₹2,450.00</strong><small>Sample account balance</small></section>
+      <section className="billing-summary-card"><span>Next Renewal</span><strong>27 Dec 2026</strong><small>Upcoming subscription date</small></section>
+      <section className="billing-summary-card"><span>Active Plan</span><strong>Pro</strong><small>Customer subscription</small></section>
+    </div>
+    <section className="panel full-panel reference-billing-panel">
+      <div className="billing-tabs">{["Invoices","Transactions","Subscriptions"].map((item) => <button key={item} className={tab===item?"active":""} onClick={() => setTab(item)}>{item}</button>)}</div>
+      {tab==="Invoices" && <div className="table-scroll"><table className="data-table"><thead><tr><th>INVOICE #</th><th>DESCRIPTION</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th><th/></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td className="strong-cell">{row.id}</td><td>{row.description}</td><td className="strong-cell">{row.amount}</td><td><StatusPill status={row.status}/></td><td>{row.date}</td><td><IconButton label="Download invoice" onClick={() => onToast("Invoice PDF unavailable", "Invoice generation will be enabled by the billing API.")}><Download size={15}/></IconButton></td></tr>)}</tbody></table></div>}
+      {tab==="Transactions" && <div className="billing-empty"><CreditCard size={22}/><strong>Recent transactions</strong><span>Transaction history will appear here after payment integration.</span></div>}
+      {tab==="Subscriptions" && <div className="billing-empty"><ShieldCheck size={22}/><strong>Active subscriptions</strong><span>Pro plan · renews December 27, 2026 · ₹1,698/month (sample).</span></div>}
+      <div className="billing-demo-foot"><AlertCircle size={13}/> Sample billing values only. No real wallet or payment is connected.</div>
+    </section>
+  </>;
 }
 
 function SupportPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
   return <><PageHeading eyebrow="HELP CENTRE" title="Support" description="Get help from our cloud specialists and follow your requests." action={<button className="button button-primary" onClick={() => onToast("New ticket", "Ticket creation will connect to the support service.")}><Plus size={15} /> Create ticket</button>} /><div className="support-banner"><div className="support-banner-icon"><Headphones size={25} /></div><div><strong>We're here when you need us.</strong><p>Our support team can help with infrastructure, networking and billing questions.</p></div><div className="support-availability"><i /> Average response <strong>under 2 hours</strong></div></div><div className="metric-grid three-metrics"><MetricCard title="Open tickets" value="2" detail="1 awaiting your reply" icon={Ticket} /><MetricCard title="Average response" value="1h 42m" detail="Last 30 days" icon={Clock3} /><MetricCard title="Resolved this month" value="12" detail="Great progress" icon={Check} /></div><section className="panel full-panel"><div className="panel-heading"><div><h2>Your support tickets</h2><p>Recent conversations with our team</p></div><button className="button button-ghost button-small" onClick={() => onToast("Ticket filters", "All ticket statuses are currently displayed.")}><Filter size={14} /> Filter</button></div><div className="ticket-list">{tickets.map((ticket) => <div className="ticket-row" key={ticket.id}><div className="ticket-icon"><LifeBuoy size={18} /></div><div className="ticket-main"><strong>{ticket.title}</strong><span>{ticket.id} <i /> {ticket.category} <i /> Updated {ticket.updated}</span></div><span className="priority-label">{ticket.priority}</span><StatusPill status={ticket.status} /><ChevronRight size={16} className="row-arrow" /></div>)}</div></section></>;
+}
+
+function GameServersPage({ onOpen }: { onOpen: () => void }) {
+  const games = [
+    { title:"Minecraft Java", detail:"Paper, Purpur, Vanilla, Fabric and Forge", icon:Gamepad2, status:"Available", description:"High-performance Java hosting with plugin and mod support." },
+    { title:"Velocity Proxy", detail:"Connect multiple Minecraft servers", icon:Network, status:"Available", description:"Build a network with a central lobby and multiple backend servers." },
+    { title:"Modded Minecraft", detail:"Forge and Fabric modpacks", icon:Layers3, status:"Available", description:"Run modded worlds with configurable RAM and storage." },
+  ];
+  return <>
+    <PageHeading eyebrow="HOSTING / GAME SERVERS" title="Game Servers" description="Choose a game runtime and manage your hosted communities." action={<button className="button button-primary" onClick={onOpen}><Plus size={15}/> Create Game Server</button>}/>
+    <div className="game-catalog-grid">{games.map((game) => { const Icon=game.icon; return <section className="panel game-catalog-card" key={game.title}><div className="game-catalog-icon"><Icon size={22}/></div><StatusPill status={game.status}/><h2>{game.title}</h2><p>{game.description}</p><small>{game.detail}</small><button className="button button-primary" onClick={onOpen}>Open manager <ArrowUpRight size={14}/></button></section>; })}</div>
+    <div className="game-catalog-note"><Sparkles size={15}/> More game runtimes can be added after the deployment agent supports their server templates.</div>
+  </>;
+}
+
+function AffiliatesPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
+  return <>
+    <PageHeading eyebrow="MANAGEMENT / AFFILIATES" title="Affiliate Program" description="Share Aureone Cloud and track your referral activity." action={<button className="button button-primary" onClick={() => onToast("Affiliate link copied", "Referral tracking is a frontend demo and is not active yet.")}><Copy size={14}/> Copy referral link</button>}/>
+    <div className="affiliate-hero"><div><span className="eyebrow">YOUR REFERRAL CODE</span><strong>AUREONE-RISHAV</strong><p>Invite friends and earn account credits when they join.</p></div><div className="affiliate-glyph"><Users size={58}/></div></div>
+    <div className="metric-grid three-metrics"><MetricCard title="Referral clicks" value="128" detail="Sample tracking data" icon={Activity}/><MetricCard title="Signups" value="14" detail="Referred customers" icon={Users}/><MetricCard title="Earned credits" value="₹1,250" detail="Demo balance" icon={Wallet}/></div>
+    <section className="panel affiliate-panel"><div className="panel-heading"><div><h2>How referrals work</h2><p>Simple steps to share Aureone</p></div></div><div className="affiliate-steps"><div><b>01</b><strong>Share your link</strong><span>Send your referral link to friends.</span></div><div><b>02</b><strong>They get started</strong><span>They sign up and order a hosting service.</span></div><div><b>03</b><strong>Earn credits</strong><span>Eligible referrals add credits to your account.</span></div></div><p className="billing-demo-foot"><AlertCircle size={13}/> Affiliate tracking and credit payouts are not connected to a backend.</p></section>
+  </>;
 }
 
 function NodesPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
