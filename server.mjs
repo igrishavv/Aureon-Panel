@@ -1,5 +1,6 @@
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { handleAuthRoute, requireUser, authPermissionForPath } from "./auth.mjs";
 
 const PORT = Number(process.env.AUREON_API_PORT || 3010);
 const HOST = process.env.AUREON_API_HOST || "127.0.0.1";
@@ -145,6 +146,9 @@ function safeFilePath(value) {
 }
 
 async function route(request, response) {
+  request.readJson = () => readBody(request);
+  const authResult = await handleAuthRoute(request, response, json);
+  if (authResult !== false) return authResult;
   const url = new URL(request.url || "/", "http://localhost");
   const method = request.method || "GET";
 
@@ -160,10 +164,11 @@ async function route(request, response) {
   if (!url.pathname.startsWith("/api/minecraft/")) {
     return json(response, 404, { error: "Not found." });
   }
-  if (!isAuthorized(request)) {
-    return json(response, BRIDGE_TOKEN ? 401 : 503, {
-      error: BRIDGE_TOKEN ? "Bridge access token is missing or invalid." : "AUREON_BRIDGE_TOKEN is not configured on the VPS.",
-    });
+  const permission = authPermissionForPath(url.pathname);
+  const auth = requireUser(request, permission);
+  if (auth.error) return json(response, auth.status, { error: auth.error });
+  if (auth.user.role === "customer") {
+    return json(response, 403, { error: "Customer server mapping is not configured yet. Contact an administrator." });
   }
 
   if (!panelConfigured()) {
