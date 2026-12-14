@@ -18,11 +18,11 @@ type Notice = { title: string; message?: string };
 
 const navHosting: { id: View; label: string; icon: typeof Home }[] = [
   { id: "minecraft", label: "Minecraft Hosting", icon: Gamepad2 },
-  { id: "instances", label: "VPS Hosting", icon: Server },
-  { id: "gameServers", label: "Game Servers", icon: Layers3 },
+  { id: "gameServers", label: "Minecraft Types", icon: Layers3 },
 ];
 
 const navManagement: { id: View; label: string; icon: typeof Home }[] = [
+  { id: "networks", label: "Ports & Networking", icon: Cable },
   { id: "billing", label: "Billing", icon: CreditCard },
   { id: "support", label: "Tickets", icon: Ticket },
   { id: "affiliates", label: "Affiliates", icon: Users },
@@ -298,7 +298,7 @@ export default function App() {
       <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "")}>
         <div className="brand-row">
           <AureonMark />
-          <div className="brand-copy"><strong>Aureon Cloud</strong><small>YOUR CLOUD CONTROL PLANE</small></div>
+          <div className="brand-copy"><strong>Aureon Cloud</strong><small>MINECRAFT HOSTING PANEL</small></div>
           <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
         </div>
         <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
@@ -309,9 +309,9 @@ export default function App() {
 
       <main className="main-shell">
         <header className="topbar">
-          <div className="topbar-left"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "instance" ? selected.name : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
+          <div className="topbar-left"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "overview" ? "Dashboard" : view === "minecraft" ? "Minecraft Hosting" : view === "gameServers" ? "Minecraft Types" : view === "networks" ? "Ports & Networking" : view === "admin" ? "Admin Panel" : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
           <div className="topbar-actions">
-            <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search servers, nodes, tickets..." /><kbd><Command size={10} /> K</kbd></label>
+            <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Minecraft servers, nodes, tickets..." /><kbd><Command size={10} /> K</kbd></label>
             <span className="topbar-divider" />
             <IconButton label="Help" onClick={() => go("support")}><CircleHelp size={18} /></IconButton>
             <IconButton label="Notifications" onClick={() => toast("You're all caught up", "There are no unread notifications.")}><Bell size={18} /><i className="notification-dot" /></IconButton>
@@ -320,7 +320,7 @@ export default function App() {
         </header>
 
         <div className="content-area">
-          {view === "overview" && <Overview instances={instances} onOpen={openInstance} onNavigate={go} />}
+          {view === "overview" && <Overview onNavigate={go} />}
           {view === "instances" && <InstancesPage instances={filteredInstances} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreate={() => setShowCreate(true)} onOpen={openInstance} onPower={performInstancePower} />}
           {view === "minecraft" && <MinecraftHub onToast={toast} />}
           {view === "admin" && hasPermission(currentUser, "admin.access") && <AdminPanel currentUser={currentUser} accounts={accounts} onAccountsChanged={handleAccountsChanged} onToast={toast} />}
@@ -333,7 +333,7 @@ export default function App() {
           {view === "nodes" && <NodesPage onToast={toast} />}
           {view === "customers" && <CustomersPage onToast={toast} />}
           {view === "settings" && <SettingsPage onToast={toast} />}
-          <footer className="footer"><span>© 2026 Aureon Cloud</span><span><i className="footer-status" /> All systems operational <span className="footer-sep">·</span> Panel v0.1.0</span></footer>
+          <footer className="footer"><span>© 2026 Aureon Cloud · Minecraft Hosting</span><span><i className="footer-status" /> Game hosting services <span className="footer-sep">·</span> Panel v0.2.0</span></footer>
         </div>
       </main>
 
@@ -357,27 +357,28 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
   return <div className="page-heading"><div>{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h1>{title}</h1><p>{description}</p></div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 
-function Overview({ instances, onOpen, onNavigate }: { instances: Instance[]; onOpen: (instance: Instance) => void; onNavigate: (view: View) => void }) {
+function Overview({ onNavigate }: { onNavigate: (view: View) => void }) {
   return <>
-    <PageHeading eyebrow="AUREON CLOUD / ADMIN PORTAL" title="Good Afternoon, Rishav 👋" description="Here's an overview of your services on Aureon Cloud." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Server</button>} />
-    <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after node integration</span></div>
+    <PageHeading eyebrow="AUREON CLOUD / MINECRAFT HOSTING" title="Good Afternoon, Rishav 👋" description="Your Minecraft hosting at a glance." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Minecraft Server</button>} />
+    <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after Minecraft node integration</span></div>
     <div className="metric-grid">
-      <MetricCard title="Active Servers" value="2" detail="Minecraft + VPS" icon={Server} change="+100%" />
-      <MetricCard title="Total RAM" value="24 GB" detail="Allocated memory" icon={Cpu} change="+12%" />
-      <MetricCard title="Total Storage" value="320 GB" detail="NVMe allocation" icon={HardDrive} change="+8%" />
-      <MetricCard title="Total Players" value="14" detail="Across game servers" icon={Users} change="+27%" />
+      <MetricCard title="Active Game Servers" value="2" detail="Minecraft Java and proxy" icon={Gamepad2} change="+100%" />
+      <MetricCard title="Allocated RAM" value="20 GB" detail="Across Minecraft servers" icon={Database} change="+12%" />
+      <MetricCard title="Online Players" value="99" detail="Across your communities" icon={Users} change="+27%" />
+      <MetricCard title="Average TPS" value="19.9" detail="Target: 20 TPS" icon={Gauge} change="Stable" />
     </div>
     <div className="dashboard-grid reference-dashboard-grid">
       <section className="panel chart-panel">
-        <div className="panel-heading"><div><h2>Resource Usage</h2><p>Aggregate resource consumption across your services</p></div><button className="select-like" onClick={() => onNavigate("instances")}>Last 24 hours <ChevronDown size={14}/></button></div>
+        <div className="panel-heading"><div><h2>Minecraft Node Usage</h2><p>Sample CPU, RAM and disk utilization for your game servers</p></div><span className="health-tag"><i/> Node preview</span></div>
         <div className="chart-stats"><div><span className="chart-stat-label">CPU usage</span><strong>32%</strong><em className="positive"><ArrowDownRight size={13}/> 4.2%</em></div><div><span className="chart-stat-label">RAM usage</span><strong>56%</strong><em className="positive"><ArrowDownRight size={13}/> 2.1%</em></div><div><span className="chart-stat-label">Disk usage</span><strong>37%</strong><em className="positive"><ArrowDownRight size={13}/> 1.8%</em></div></div>
         <AreaChart/>
       </section>
       <section className="panel dashboard-services">
-        <div className="panel-heading"><div><h2>Your Servers</h2><p>Services across your account</p></div><button className="text-link" onClick={() => onNavigate("minecraft")}>View All <ArrowUpRight size={14}/></button></div>
+        <div className="panel-heading"><div><h2>Your Minecraft Servers</h2><p>Game services across your account</p></div><button className="text-link" onClick={() => onNavigate("minecraft")}>View All <ArrowUpRight size={14}/></button></div>
         <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Thunder SMP</strong><small>Minecraft · Paper 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 87 / 200</span><ChevronRight size={15}/></button>
-        <button className="dashboard-server-row" onClick={() => onOpen(instances.find((instance) => instance.status === "Running") ?? instances[0])}><span className="dashboard-service-icon vps"><Server size={18}/></span><span className="dashboard-service-copy"><strong>Dev VPS</strong><small>Ubuntu 24.04 LTS</small></span><StatusPill status="Running"/><span className="dashboard-service-extra">CPU 0%</span><ChevronRight size={15}/></button>
-        <div className="dashboard-service-foot"><span><i/> 2 services online</span><button onClick={() => onNavigate("gameServers")}>Manage game servers <ArrowUpRight size={13}/></button></div>
+        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Draconic SMP</strong><small>Minecraft · Purpur 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 12 / 100</span><ChevronRight size={15}/></button>
+        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Lobby</strong><small>Minecraft · Velocity 3.4.0</small></span><StatusPill status="Stopped"/><span className="dashboard-service-extra"><Users size={12}/> 0 / 500</span><ChevronRight size={15}/></button>
+        <div className="dashboard-service-foot"><span><i/> 2 game servers online</span><button onClick={() => onNavigate("gameServers")}>Explore Minecraft types <ArrowUpRight size={13}/></button></div>
       </section>
     </div>
   </>;
