@@ -1,43 +1,25 @@
-# Aureone Panel
+# Aureon Cloud
 
-A unified Minecraft game-server and VPS hosting control panel for Aureone Cloud.
+A unified Minecraft game-server and VPS hosting control panel for Aureon Cloud.
 
-> **Project status:** Reference-aligned frontend prototype. Login, account values, infrastructure metrics, Minecraft servers, VPS instances and billing data are sample/demo data. Authentication, real server provisioning, console commands, player moderation, payments, file operations, backups and node controls are not live until the backend and node agents are implemented.
+> **Project status:** Frontend prototype with local browser-based account and role management. Login passwords are SHA-256 hashed with per-account salts, but this is not production authentication. Admin Panel permissions are stored in browser localStorage and can be modified by the browser owner. Do not expose privileged real operations until authentication and authorization are enforced by a trusted backend.
 
-## Product direction
+## Current frontend
 
-Aureone Panel is designed as a unified customer and operator control plane for Minecraft hosting and VPS infrastructure. Its visual direction follows the approved Aureone reference: near-black surfaces, a violet/purple gradient brand mark, compact navigation, rounded resource cards and a premium dark dashboard.
+- Aureon Cloud PNG logo and favicon
+- First-run Super Admin setup and SHA-256 password-hash verification
+- Remember-me sessions in localStorage or sessionStorage
+- Role templates: Super Admin, Support Moderator and Customer
+- Granular permission gates: admin.access, nodes.manage, servers.manage, users.manage, billing.manage and tickets.manage
+- Dedicated Admin Panel with Overview & Perms, Nodes, All Servers, Users & Perms, Billing & Invoices and Support Queue
+- Combined VPS and Minecraft dashboard and separate management screens
+- Minecraft console preview, player view, plugins, backups, schedules and settings
+- VPS inventory and instance details
+- Responsive dark-purple design with Plus Jakarta Sans, Inter and JetBrains Mono
 
-## Current UI screens
+## First run
 
-- **Brand and login:** Custom Aureone “A” emblem, matching favicon, dark login screen, password visibility toggle and Discord/Google sign-in presentation.
-- **Dashboard:** Combined Minecraft + VPS overview, resource trend chart, active service cards, player count and create-server shortcut.
-- **Minecraft hosting inventory:** Search/filter, per-server status, player slots, CPU/RAM/disk meters and quick actions.
-- **Minecraft server details:** Separate server view with console preview, overview, files, plugins, players, backups, schedules and settings.
-- **Create Minecraft server:** Server name, software, game version, RAM and storage controls.
-- **VPS hosting:** Searchable instance inventory with status, IP, region, CPU/RAM/disk usage and quick power-action controls.
-- **VPS details:** Instance overview, resource allocation, networking, backups and settings areas.
-- **Game servers:** Catalog-style entry point for Minecraft Java, proxy and modded Minecraft templates.
-- **Billing:** Wallet balance, next renewal, active plan, invoices, transactions and subscriptions.
-- **Management:** Tickets, affiliates, networking, infrastructure, customer and account settings views.
-- Responsive layouts for desktop and mobile.
-
-## Reference direction
-
-The visual direction takes inspiration from the information hierarchy and operational workflows found in:
-- [Pelican Panel](https://pelican.dev/) — server fleet, console, backups and customer workflows
-- [Pterodactyl](https://pterodactyl.io/) — game-server controls and resource boundaries
-- [1Panel](https://1panel.pro/) — compact infrastructure navigation and operational overview
-
-Aureone Panel uses its own layout, component styling, product naming and visual identity.
-
-## Stack
-
-- React
-- TypeScript
-- Vite
-- Lucide React icons
-- Custom CSS design system
+On a browser with no local Aureon Cloud accounts, the login screen prompts you to create the first Super Admin account. Accounts and permission overrides are saved in that browser's localStorage. Super Admin can create Support Moderator and Customer accounts from Admin Panel → Users & Perms.
 
 ## Run locally
 
@@ -46,35 +28,21 @@ npm install
 npm run dev
 ```
 
-Build the production bundle:
+Build:
 
 ```bash
 npm run build
-npm run preview
 ```
 
-## Backend integration roadmap
+## Production security requirements
 
-1. Authentication, account registration, sessions, roles and MFA
-2. API service and PostgreSQL data model
-3. Incus provider adapter and authenticated node agent
-4. VPS lifecycle: create, start, stop, restart, rebuild, resize and console
-5. Minecraft lifecycle: install templates, start, stop, restart, console, file access and plugin/mod operations
-6. IP inventory, reservations, game ports, TCP/UDP allocations and NAT integration
-7. Plans, invoices, payment-provider integration, renewals and expiry
-8. Backups, snapshots, metrics, audit logs and notifications
-
-## Security requirements before production
-
-- Never call Incus or host shell commands directly from browser code.
-- Route all operations through an authenticated backend with role and ownership checks.
-- Use short-lived, scoped credentials for node communication.
-- Validate resource limits and allocations server-side.
-- Keep provider secrets, database credentials, OAuth secrets and payment secrets outside the frontend.
-- Add audit records for privileged and destructive actions.
-- Require confirmation for world deletion, rebuilds, reinstallations and server removal.
-- Treat web-console access as sensitive; enforce session expiry and authorization.
+- Move login, password verification, account storage and sessions to a backend identity service.
+- Use a slow password KDF such as Argon2id or bcrypt on the server. SHA-256 is not a production password-storage KDF.
+- Enforce all permissions on the backend API and node agent. Frontend permission checks are UX only.
+- Store roles and permission changes in a trusted database, not localStorage.
+- Protect VPS/Minecraft operations with server-side ownership checks, audit logs and action-specific authorization.
+- Keep database, node, OAuth and payment secrets out of the browser bundle.
 
 ## License
 
-Not specified yet. Add a license before distributing the project.
+Not specified yet.

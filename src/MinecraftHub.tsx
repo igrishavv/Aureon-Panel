@@ -30,8 +30,8 @@ type Tab = "Overview" | "Console" | "Players" | "Plugins" | "Backups" | "Schedul
 
 const initialServers: GameServer[] = [
   { id: "mc-1008", name: "Thunder SMP", address: "play.thunderclouds.bond", port: 25565, software: "Paper", version: "1.21.10", status: "Online", players: 87, maxPlayers: 200, cpu: 34, memory: 65, ram: 8, disk: 100, diskUsed: 42, node: "mum-node-01", uptime: "12d 08h" },
-  { id: "mc-1007", name: "Draconic SMP", address: "draconic.aureone.cloud", port: 25566, software: "Purpur", version: "1.21.10", status: "Online", players: 12, maxPlayers: 100, cpu: 18, memory: 26, ram: 8, disk: 50, diskUsed: 36, node: "mum-node-01", uptime: "4d 19h" },
-  { id: "mc-1005", name: "Lobby", address: "lobby.aureone.cloud", port: 25577, software: "Velocity", version: "3.4.0", status: "Offline", players: 0, maxPlayers: 500, cpu: 0, memory: 0, ram: 4, disk: 20, diskUsed: 5, node: "del-node-02", uptime: "—" },
+  { id: "mc-1007", name: "Draconic SMP", address: "draconic.aureon.cloud", port: 25566, software: "Purpur", version: "1.21.10", status: "Online", players: 12, maxPlayers: 100, cpu: 18, memory: 26, ram: 8, disk: 50, diskUsed: 36, node: "mum-node-01", uptime: "4d 19h" },
+  { id: "mc-1005", name: "Lobby", address: "lobby.aureon.cloud", port: 25577, software: "Velocity", version: "3.4.0", status: "Offline", players: 0, maxPlayers: 500, cpu: 0, memory: 0, ram: 4, disk: 20, diskUsed: 5, node: "del-node-02", uptime: "—" },
 ];
 
 const players = [
@@ -112,7 +112,7 @@ export default function MinecraftHub({ onToast }: { onToast: (title: string, mes
     const server: GameServer = {
       id: "mc-" + (1010 + servers.length),
       name: safeName,
-      address: safeName + ".aureone.cloud",
+      address: safeName + ".aureon.cloud",
       port: 25565 + servers.length,
       software,
       version,
