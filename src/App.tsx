@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
+  AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
-  Command, Copy, CreditCard, Cpu, Database, Download,
+  Command, Copy, CreditCard, Cpu, Database, Download, HardDrive,
   Eye, EyeOff, Filter, Gauge, Headphones, Home, KeyRound,
   Gamepad2, Layers3, LayoutDashboard, LifeBuoy, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
   Plus, RefreshCw, Search, Server, ShieldCheck, Sparkles,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { tickets } from "./data";
 import MinecraftHub from "./MinecraftHub";
+import { clearStoredBridgeToken, getBridgeStatus, getStoredBridgeToken, getServerResources, listPterodactylServers, setStoredBridgeToken } from "./services/pterodactyl";
 import AdminPanel from "./AdminPanel";
 import { clearSession, createAccountRecord, hasPermission, loadAccounts, restoreSession, saveAccounts, saveSession, sha256Hex, type AuthAccount } from "./permissions";
 
@@ -55,29 +56,6 @@ function MetricCard({ title, value, detail, icon: Icon, change, trend = "up" }: 
   );
 }
 
-function AreaChart() {
-  return (
-    <div className="chart-wrap">
-      <div className="chart-grid">
-        <div className="chart-y-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
-        <div className="chart-area">
-          <div className="chart-lines"><i /><i /><i /><i /><i /></div>
-          <svg className="area-svg" viewBox="0 0 720 220" preserveAspectRatio="none" role="img" aria-label="CPU, RAM and disk utilization sample trend">
-            <defs>
-              <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#9d65ef" stopOpacity=".28" /><stop offset="100%" stopColor="#9d65ef" stopOpacity="0" /></linearGradient>
-            </defs>
-            <path d="M0 155 C35 142 50 135 82 145 S130 113 160 125 S205 95 240 109 S286 134 320 108 S370 80 405 98 S455 132 490 94 S540 62 575 83 S625 113 660 70 S690 53 720 50 L720 220 L0 220 Z" fill="url(#areaFill)" />
-            <path d="M0 155 C35 142 50 135 82 145 S130 113 160 125 S205 95 240 109 S286 134 320 108 S370 80 405 98 S455 132 490 94 S540 62 575 83 S625 113 660 70 S690 53 720 50" fill="none" stroke="#a55cff" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-            <path d="M0 130 C34 121 55 144 88 135 S135 154 168 134 S216 108 250 126 S300 146 335 125 S385 101 420 118 S470 139 505 117 S555 85 590 104 S645 128 680 93 S700 84 720 77" fill="none" stroke="#4285f4" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-            <path d="M0 176 C32 167 62 161 96 172 S148 158 180 167 S232 150 268 160 S315 181 350 163 S400 143 435 155 S485 178 520 154 S570 132 605 146 S660 166 690 134 S705 129 720 120" fill="none" stroke="#7953db" strokeWidth="2" vectorEffect="non-scaling-stroke" opacity=".95" />
-          </svg>
-          <div className="chart-x-labels"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>Now</span></div>
-        </div>
-      </div>
-      <div className="chart-legend"><span><i className="legend-dot cpu" />CPU (32%)</span><span><i className="legend-dot ram" />RAM (56%)</span><span><i className="legend-dot disk" />Disk (37%)</span></div>
-    </div>
-  );
-}
 function LoginScreen({
   needsSetup, notice, onLogin, onBootstrap, onNotify,
 }: {
@@ -142,6 +120,7 @@ export default function App() {
   const [view, setView] = useState<View>("overview");
   const [query, setQuery] = useState("");
   const [showMobileNav, setShowMobileNav] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
@@ -198,6 +177,7 @@ export default function App() {
 
   function signOut() {
     clearSession();
+    clearStoredBridgeToken();
     setCurrentUser(null);
     setShowAccountMenu(false);
     setView("overview");
@@ -224,13 +204,13 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={"app-shell " + (sidebarCollapsed ? "sidebar-collapsed" : "")}>
       {showMobileNav && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setShowMobileNav(false)} />}
-      <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "")}>
+      <aside className={"sidebar " + (showMobileNav ? "mobile-open" : "") + (sidebarCollapsed ? " collapsed" : "")}>
         <div className="brand-row">
           <AureoneMark />
           <div className="brand-copy"><strong>Aureon Cloud</strong><small>MINECRAFT HOSTING PANEL</small></div>
-          <button className="sidebar-collapse" aria-label="Collapse sidebar"><ChevronLeft size={16} /></button>
+          <button className="sidebar-collapse" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => setSidebarCollapsed((value) => !value)}><ChevronLeft size={16} /></button>
         </div>
         <div className="nav-section"><span className="nav-caption">HOSTING</span><button className={"nav-item " + (view === "overview" ? "active" : "")} onClick={() => go("overview")}><LayoutDashboard size={18}/><span>Dashboard</span></button>{navHosting.map(renderSidebarItem)}</div>
         <div className="nav-section admin-nav"><span className="nav-caption">MANAGEMENT</span>{navManagement.map(renderSidebarItem)}</div>
@@ -240,7 +220,7 @@ export default function App() {
 
       <main className="main-shell">
         <header className="topbar">
-          <div className="topbar-left"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "overview" ? "Dashboard" : view === "minecraft" ? "Minecraft Hosting" : view === "gameServers" ? "Minecraft Types" : view === "networks" ? "Ports & Networking" : view === "admin" ? "Admin Panel" : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
+          <div className="topbar-left"><button className="sidebar-toggle" aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setSidebarCollapsed((value) => !value)}><Menu size={18}/></button><button className="mobile-menu" aria-label="Open navigation" onClick={() => setShowMobileNav(true)}><Menu size={20} /></button><span className="breadcrumb-muted">Workspace</span><ChevronRight size={14} /><strong>{view === "overview" ? "Dashboard" : view === "minecraft" ? "Minecraft Hosting" : view === "gameServers" ? "Minecraft Types" : view === "networks" ? "Ports & Networking" : view === "admin" ? "Admin Panel" : view.charAt(0).toUpperCase() + view.slice(1)}</strong></div>
           <div className="topbar-actions">
             <label className="global-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Minecraft servers, nodes, tickets..." /><kbd><Command size={10} /> K</kbd></label>
             <span className="topbar-divider" />
@@ -251,15 +231,15 @@ export default function App() {
         </header>
 
         <div className="content-area">
-          {view === "overview" && <Overview onNavigate={go} />}
-          {view === "minecraft" && <MinecraftHub onToast={toast} />}
+          {view === "overview" && <Overview onNavigate={go} canUseLiveBridge={hasPermission(currentUser, "admin.access")} />}
+          {view === "minecraft" && <MinecraftHub onToast={toast} canUseLiveBridge={hasPermission(currentUser, "admin.access")} />}
           {view === "admin" && hasPermission(currentUser, "admin.access") && <AdminPanel currentUser={currentUser} accounts={accounts} onAccountsChanged={handleAccountsChanged} onToast={toast} />}
           {view === "gameServers" && <GameServersPage onOpen={() => go("minecraft")} />}
           {view === "affiliates" && <AffiliatesPage onToast={toast} />}
           {view === "networks" && <NetworksPage onToast={toast} />}
           {view === "billing" && <BillingPage onToast={toast} />}
           {view === "support" && <SupportPage onToast={toast} />}
-          {view === "settings" && <SettingsPage onToast={toast} />}
+          {view === "settings" && <SettingsPage onToast={toast} canManageIntegration={hasPermission(currentUser, "admin.access")} />}
           <footer className="footer"><span>© 2026 Aureon Cloud · Minecraft Hosting</span><span><i className="footer-status" /> Game hosting services <span className="footer-sep">·</span> Panel v0.2.0</span></footer>
         </div>
       </main>
@@ -273,30 +253,150 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
   return <div className="page-heading"><div>{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h1>{title}</h1><p>{description}</p></div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 
-function Overview({ onNavigate }: { onNavigate: (view: View) => void }) {
+type DashboardServer = {
+  identifier: string;
+  name: string;
+  software: string;
+  node: string;
+  address: string;
+  port: number | null;
+  status: string;
+  cpu: number | null;
+  memoryUsedGb: number | null;
+  memoryLimitGb: number | null;
+  memoryPercent: number | null;
+  diskUsedGb: number | null;
+  diskLimitGb: number | null;
+  diskPercent: number | null;
+};
+
+function Overview({ onNavigate, canUseLiveBridge }: { onNavigate: (view: View) => void; canUseLiveBridge: boolean }) {
+  const [servers, setServers] = useState<DashboardServer[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      if (!canUseLiveBridge) {
+        setConnected(false);
+        setLoading(false);
+        setError("Connect the Pterodactyl bridge as an administrator to load live server data.");
+        return;
+      }
+      try {
+        const source = await listPterodactylServers();
+        const data = await Promise.all(source.map(async (server) => {
+          try {
+            const resources = await getServerResources(server.identifier);
+            const memoryLimit = resources.memoryLimitBytes || server.memoryLimitMb * 1024 * 1024;
+            const diskLimit = resources.diskLimitBytes || server.diskLimitMb * 1024 * 1024;
+            return {
+              identifier: server.identifier,
+              name: server.name,
+              software: server.software,
+              node: server.node,
+              address: server.address,
+              port: server.port,
+              status: server.suspended ? "Suspended" : server.installing ? "Installing" : resources.state === "running" ? "Running" : resources.state,
+              cpu: Number.isFinite(resources.cpuPercent) ? resources.cpuPercent : null,
+              memoryUsedGb: resources.memoryBytes / (1024 ** 3),
+              memoryLimitGb: memoryLimit > 0 ? memoryLimit / (1024 ** 3) : null,
+              memoryPercent: memoryLimit > 0 ? Math.min(100, resources.memoryBytes / memoryLimit * 100) : null,
+              diskUsedGb: resources.diskBytes / (1024 ** 3),
+              diskLimitGb: diskLimit > 0 ? diskLimit / (1024 ** 3) : null,
+              diskPercent: diskLimit > 0 ? Math.min(100, resources.diskBytes / diskLimit * 100) : null,
+            } satisfies DashboardServer;
+          } catch {
+            return {
+              identifier: server.identifier,
+              name: server.name,
+              software: server.software,
+              node: server.node,
+              address: server.address,
+              port: server.port,
+              status: server.status || "Unknown",
+              cpu: null,
+              memoryUsedGb: null,
+              memoryLimitGb: server.memoryLimitMb > 0 ? server.memoryLimitMb / 1024 : null,
+              memoryPercent: null,
+              diskUsedGb: null,
+              diskLimitGb: server.diskLimitMb > 0 ? server.diskLimitMb / 1024 : null,
+              diskPercent: null,
+            } satisfies DashboardServer;
+          }
+        }));
+        if (!active) return;
+        setServers(data);
+        setConnected(true);
+        setError("");
+        setUpdatedAt(Date.now());
+      } catch (cause) {
+        if (!active) return;
+        setConnected(false);
+        setServers([]);
+        setError(cause instanceof Error ? cause.message : "Pterodactyl connection failed.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    setLoading(true);
+    void refresh();
+    const interval = window.setInterval(() => void refresh(), 10000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [canUseLiveBridge, refreshTick]);
+
+  const running = servers.filter((server) => server.status.toLowerCase() === "running").length;
+  const cpuValues = servers.map((server) => server.cpu).filter((value): value is number => value !== null);
+  const avgCpu = cpuValues.length ? cpuValues.reduce((sum, value) => sum + value, 0) / cpuValues.length : null;
+  const memoryUsed = servers.reduce((sum, server) => sum + (server.memoryUsedGb ?? 0), 0);
+  const memoryLimit = servers.reduce((sum, server) => sum + (server.memoryLimitGb ?? 0), 0);
+  const diskUsed = servers.reduce((sum, server) => sum + (server.diskUsedGb ?? 0), 0);
+  const diskLimit = servers.reduce((sum, server) => sum + (server.diskLimitGb ?? 0), 0);
+  const memoryPercent = memoryLimit > 0 ? memoryUsed / memoryLimit * 100 : null;
+  const diskPercent = diskLimit > 0 ? diskUsed / diskLimit * 100 : null;
+  const fmt = (value: number | null, suffix = "") => value === null || !Number.isFinite(value) ? "—" : value.toFixed(1) + suffix;
+
   return <>
-    <PageHeading eyebrow="AUREON CLOUD / MINECRAFT HOSTING" title="Good Afternoon, Rishav 👋" description="Your Minecraft hosting at a glance." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Create Minecraft Server</button>} />
-    <div className="demo-data-label"><span><i/> SAMPLE DASHBOARD DATA</span><span>Live metrics connect after Minecraft node integration</span></div>
+    <PageHeading eyebrow="AUREON CLOUD / MINECRAFT HOSTING" title="Minecraft Overview" description="Live inventory and resource usage from your Pterodactyl account." action={<button className="button button-primary" onClick={() => onNavigate("minecraft")}><Plus size={15}/> Manage Minecraft Servers</button>} />
+    <div className="dashboard-live-strip">
+      <span className={connected ? "dashboard-live-dot connected" : "dashboard-live-dot"} />
+      <strong>{connected ? "Pterodactyl connected" : loading ? "Connecting…" : "Live data unavailable"}</strong>
+      <small>{connected && updatedAt ? "Last updated " + new Date(updatedAt).toLocaleTimeString() + " · refreshes every 10 seconds" : error || "Configure the Pterodactyl bridge in Settings."}</small>
+      <button onClick={() => setRefreshTick((value) => value + 1)} disabled={loading}><RefreshCw size={13}/> Refresh</button>
+    </div>
     <div className="metric-grid">
-      <MetricCard title="Active Game Servers" value="2" detail="Minecraft Java and proxy" icon={Gamepad2} change="+100%" />
-      <MetricCard title="Allocated RAM" value="20 GB" detail="Across Minecraft servers" icon={Database} change="+12%" />
-      <MetricCard title="Online Players" value="99" detail="Across your communities" icon={Users} change="+27%" />
-      <MetricCard title="Average TPS" value="19.9" detail="Target: 20 TPS" icon={Gauge} change="Stable" />
+      <MetricCard title="Running Servers" value={connected ? running + " / " + servers.length : "—"} detail="Current Pterodactyl state" icon={Gamepad2} />
+      <MetricCard title="Average CPU" value={connected ? fmt(avgCpu, "%") : "—"} detail="Wings resource telemetry" icon={Cpu} />
+      <MetricCard title="RAM Usage" value={connected && memoryLimit ? memoryUsed.toFixed(2) + " / " + memoryLimit.toFixed(1) + " GB" : "—"} detail={connected ? fmt(memoryPercent, "%") + " allocated" : "Awaiting live metrics"} icon={Database} />
+      <MetricCard title="Disk Usage" value={connected && diskLimit ? diskUsed.toFixed(2) + " / " + diskLimit.toFixed(1) + " GB" : "—"} detail={connected ? fmt(diskPercent, "%") + " allocated" : "Awaiting live metrics"} icon={HardDrive} />
     </div>
     <div className="dashboard-grid reference-dashboard-grid">
       <section className="panel chart-panel">
-        <div className="panel-heading"><div><h2>Minecraft Node Usage</h2><p>Sample CPU, RAM and disk utilization for your game servers</p></div><span className="health-tag"><i/> Node preview</span></div>
-        <div className="chart-stats"><div><span className="chart-stat-label">CPU usage</span><strong>32%</strong><em className="positive"><ArrowDownRight size={13}/> 4.2%</em></div><div><span className="chart-stat-label">RAM usage</span><strong>56%</strong><em className="positive"><ArrowDownRight size={13}/> 2.1%</em></div><div><span className="chart-stat-label">Disk usage</span><strong>37%</strong><em className="positive"><ArrowDownRight size={13}/> 1.8%</em></div></div>
-        <AreaChart/>
+        <div className="panel-heading"><div><h2>Current Resource Snapshot</h2><p>Aggregated usage across servers visible to this Pterodactyl account</p></div><span className={connected ? "health-tag" : "health-tag warning"}><i/>{connected ? "Live" : "Offline"}</span></div>
+        <div className="dashboard-live-bars">
+          <div><span>CPU <strong>{fmt(avgCpu, "%")}</strong></span><i><b style={{width: Math.max(0, Math.min(100, avgCpu ?? 0)) + "%"}}/></i></div>
+          <div><span>RAM <strong>{fmt(memoryPercent, "%")}</strong></span><i><b style={{width: Math.max(0, Math.min(100, memoryPercent ?? 0)) + "%"}}/></i></div>
+          <div><span>Disk <strong>{fmt(diskPercent, "%")}</strong></span><i><b style={{width: Math.max(0, Math.min(100, diskPercent ?? 0)) + "%"}}/></i></div>
+        </div>
+        {!connected && <p className="dashboard-empty-hint">{error || "Configure the Pterodactyl connection in Settings to see real metrics."}</p>}
+        <div className="dashboard-chart-foot"><span><i className="legend-dot cpu"/> CPU</span><span><i className="legend-dot ram"/> RAM</span><span><i className="legend-dot disk"/> Disk</span><small>Snapshot data · 10-second refresh</small></div>
       </section>
       <section className="panel dashboard-services">
-        <div className="panel-heading"><div><h2>Your Minecraft Servers</h2><p>Game services across your account</p></div><button className="text-link" onClick={() => onNavigate("minecraft")}>View All <ArrowUpRight size={14}/></button></div>
-        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Thunder SMP</strong><small>Minecraft · Paper 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 87 / 200</span><ChevronRight size={15}/></button>
-        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Draconic SMP</strong><small>Minecraft · Purpur 1.21.10</small></span><StatusPill status="Running"/><span className="dashboard-service-extra"><Users size={12}/> 12 / 100</span><ChevronRight size={15}/></button>
-        <button className="dashboard-server-row" onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>Lobby</strong><small>Minecraft · Velocity 3.4.0</small></span><StatusPill status="Stopped"/><span className="dashboard-service-extra"><Users size={12}/> 0 / 500</span><ChevronRight size={15}/></button>
-        <div className="dashboard-service-foot"><span><i/> 2 game servers online</span><button onClick={() => onNavigate("gameServers")}>Explore Minecraft types <ArrowUpRight size={13}/></button></div>
+        <div className="panel-heading"><div><h2>Your Minecraft Servers</h2><p>Live server inventory from Pterodactyl</p></div><button className="text-link" onClick={() => onNavigate("minecraft")}>View All <ArrowUpRight size={14}/></button></div>
+        {servers.slice(0, 5).map((server) => <button className="dashboard-server-row" key={server.identifier} onClick={() => onNavigate("minecraft")}><span className="dashboard-service-icon game"><Gamepad2 size={19}/></span><span className="dashboard-service-copy"><strong>{server.name}</strong><small>{server.software} · {server.node}</small></span><StatusPill status={server.status}/><span className="dashboard-service-extra">{server.address || "No allocation"}</span><ChevronRight size={15}/></button>)}
+        {!servers.length && <div className="dashboard-empty-state">{loading ? "Loading servers…" : connected ? "No servers were returned for this account." : "Connect Pterodactyl to load your servers."}</div>}
+        <div className="dashboard-service-foot"><span><i/> {connected ? running + " running" : "Not connected"}</span><button onClick={() => onNavigate("minecraft")}>Open server manager <ArrowUpRight size={13}/></button></div>
       </section>
     </div>
+    <p className="dashboard-data-note"><ShieldCheck size={13}/> Player count and TPS are not reported by the standard Pterodactyl resource endpoint; those fields stay blank until a Minecraft query/status provider is connected.</p>
   </>;
 }
 
@@ -373,6 +473,60 @@ function AffiliatesPage({ onToast }: { onToast: (title: string, message?: string
   </>;
 }
 
-function SettingsPage({ onToast }: { onToast: (title: string, message?: string) => void }) {
-  return <><PageHeading eyebrow="PREFERENCES" title="Settings" description="Manage your workspace preferences and account security." /><div className="settings-layout"><section className="panel settings-panel"><div className="panel-heading"><div><h2>Workspace profile</h2><p>Basic workspace information</p></div></div><div className="settings-field"><label>Workspace name</label><input defaultValue="Aureon Cloud" /></div><div className="settings-field"><label>Primary contact</label><input defaultValue="Rishav Yadav" /></div><div className="settings-field"><label>Contact email</label><input defaultValue="rishav@example.com" /></div><button className="button button-primary" onClick={() => onToast("Settings saved", "Changes are local to this prototype.")}>Save changes <Check size={15} /></button></section><section className="panel settings-panel"><div className="panel-heading"><div><h2>Security</h2><p>Protect your Aureon Cloud account</p></div></div><div className="setting-row"><div className="setting-icon"><KeyRound size={17} /></div><div><strong>Two-factor authentication</strong><small>Add another layer of account protection</small></div><StatusPill status="Not enabled" /></div><div className="setting-row"><div className="setting-icon"><ShieldCheck size={17} /></div><div><strong>Active sessions</strong><small>Review devices signed into your account</small></div><button className="text-link" onClick={() => onToast("Session manager", "Session management will be connected to authentication.")}>Manage <ArrowUpRight size={13} /></button></div><div className="setting-row"><div className="setting-icon"><Bell size={17} /></div><div><strong>Notifications</strong><small>Billing, Minecraft server and security alerts</small></div><button className="text-link" onClick={() => onToast("Notification preferences", "Notification preferences are coming soon.")}>Configure <ArrowUpRight size={13} /></button></div></section></div></>;
+function SettingsPage({ onToast, canManageIntegration }: { onToast: (title: string, message?: string) => void; canManageIntegration: boolean }) {
+  const [bridgeToken, setBridgeTokenInput] = useState(() => getStoredBridgeToken());
+  const [bridgeState, setBridgeState] = useState("Not checked");
+  const [bridgeDetail, setBridgeDetail] = useState("Enter the bridge token configured on the Aureon API service.");
+  const [bridgeBusy, setBridgeBusy] = useState(false);
+
+  async function checkIntegration() {
+    setBridgeBusy(true);
+    try {
+      const status = await getBridgeStatus();
+      if (!status.pterodactylConfigured || !status.bridgeTokenConfigured) {
+        setBridgeState("Server setup incomplete");
+        setBridgeDetail("Set PTERODACTYL_URL, PTERODACTYL_CLIENT_API_KEY and AUREON_BRIDGE_TOKEN in the VPS .env file.");
+        return;
+      }
+      if (!getStoredBridgeToken()) {
+        setBridgeState("Token required");
+        setBridgeDetail("Paste the AUREON_BRIDGE_TOKEN value from the VPS environment below.");
+        return;
+      }
+      const servers = await listPterodactylServers();
+      setBridgeState("Connected");
+      setBridgeDetail(servers.length + " servers visible to the configured Pterodactyl account.");
+    } catch (error) {
+      setBridgeState("Connection failed");
+      setBridgeDetail(error instanceof Error ? error.message : "Unable to connect to Pterodactyl.");
+    } finally {
+      setBridgeBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (canManageIntegration) void checkIntegration();
+  }, [canManageIntegration]);
+
+  function saveIntegration() {
+    setStoredBridgeToken(bridgeToken);
+    onToast("Bridge token saved", "Stored for this browser session only.");
+    void checkIntegration();
+  }
+
+  function clearIntegration() {
+    setStoredBridgeToken("");
+    setBridgeTokenInput("");
+    setBridgeState("Token removed");
+    setBridgeDetail("The browser no longer has the Aureon bridge token.");
+    onToast("Bridge token cleared", "This browser session can no longer read live server data.");
+  }
+
+  return <>
+    <PageHeading eyebrow="PREFERENCES" title="Settings" description="Manage your workspace preferences and account security." />
+    <div className="settings-layout"><section className="panel settings-panel"><div className="panel-heading"><div><h2>Workspace profile</h2><p>Basic workspace information</p></div></div><div className="settings-field"><label>Workspace name</label><input defaultValue="Aureon Cloud" /></div><div className="settings-field"><label>Primary contact</label><input defaultValue="Rishav Yadav" /></div><div className="settings-field"><label>Contact email</label><input defaultValue="rishav@example.com" /></div><button className="button button-primary" onClick={() => onToast("Settings saved", "Changes are local to this prototype.")}>Save changes <Check size={15} /></button></section><section className="panel settings-panel"><div className="panel-heading"><div><h2>Security</h2><p>Protect your Aureon Cloud account</p></div></div><div className="setting-row"><div className="setting-icon"><KeyRound size={17} /></div><div><strong>Two-factor authentication</strong><small>Add another layer of account protection</small></div><StatusPill status="Not enabled" /></div><div className="setting-row"><div className="setting-icon"><ShieldCheck size={17} /></div><div><strong>Active sessions</strong><small>Review devices signed into your account</small></div><button className="text-link" onClick={() => onToast("Session manager", "Session management will be connected to authentication.")}>Manage <ArrowUpRight size={13} /></button></div><div className="setting-row"><div className="setting-icon"><Bell size={17} /></div><div><strong>Notifications</strong><small>Billing, Minecraft server and security alerts</small></div><button className="text-link" onClick={() => onToast("Notification preferences", "Notification preferences are coming soon.")}>Configure <ArrowUpRight size={13} /></button></div></section>
+    {canManageIntegration && <section className="panel settings-panel integration-settings"><div className="panel-heading"><div><h2>Pterodactyl Integration</h2><p>Connect the server-side bridge to your Pterodactyl Panel and Wings nodes.</p></div><span className={"integration-state " + (bridgeState === "Connected" ? "connected" : "")}><i/>{bridgeState}</span></div><div className="integration-explainer"><strong>API keys stay on your VPS.</strong> Add the Panel URL and Client API key to the server-side <code>.env</code>. Only the separate Aureon bridge token is entered here; it is stored in this browser session, not in the Vite bundle.</div><label className="settings-field"><span>Aureon Bridge Token</span><input type="password" autoComplete="off" value={bridgeToken} onChange={(event) => setBridgeTokenInput(event.target.value)} placeholder="Paste AUREON_BRIDGE_TOKEN from your VPS .env"/></label><p className="integration-detail">{bridgeDetail}</p><div className="integration-actions"><button className="button button-primary" onClick={saveIntegration} disabled={!bridgeToken.trim()}>Save & Connect</button><button className="button button-ghost" onClick={() => void checkIntegration()} disabled={bridgeBusy}><RefreshCw size={14}/> {bridgeBusy ? "Checking…" : "Check connection"}</button><button className="button button-ghost" onClick={clearIntegration}>Clear token</button></div><small className="integration-warning">This browser-local role system is still a prototype. Do not expose the shared bridge token to customer accounts; use server-side authentication and per-user Pterodactyl credentials before launching a multi-customer service.</small></section>}
+    </div>
+  </>;
 }
+
