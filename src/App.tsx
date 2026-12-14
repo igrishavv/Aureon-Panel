@@ -3,7 +3,7 @@ import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bell, Cable, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, Copy, CreditCard, Cpu, Database, Download,
-  Eye, EyeOff, Filter, Gauge, Globe2, HardDrive, Headphones, Home, KeyRound,
+  Eye, EyeOff, Filter, Gauge, HardDrive, Headphones, Home, KeyRound,
   Gamepad2, Layers3, LayoutDashboard, LifeBuoy, LockKeyhole, Mail, Menu, MoreHorizontal, Network,
   Play, Plus, Power, RefreshCw, Search, Server, ShieldCheck, Sparkles,
   TerminalSquare, Ticket, TrendingUp, Users, Wallet, X, Zap,
