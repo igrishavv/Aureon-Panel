@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { initialInstances, nodes, tickets } from "./data";
 import {
-  createAccountRecord, getEffectivePermissions, hasPermission, loadAccounts,
+  createAccountRecord, getEffectivePermissions, hasPermission,
   PERMISSIONS, ROLE_DEFINITIONS, saveAccounts, updateAccountPermission,
   type AuthAccount, type Permission, type Role,
 } from "./permissions";
