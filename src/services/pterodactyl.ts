@@ -155,6 +155,7 @@ export async function getServerResources(identifier: string): Promise<Pterodacty
   );
   const attributes = payload.attributes || {};
   const resources = attributes.resources || {};
+  const network = (resources.network || {}) as Record<string, unknown>;
   return {
     state: String(attributes.current_state || resources.state || "unknown"),
     cpuPercent: Number(resources.cpu_absolute || 0),
@@ -162,8 +163,8 @@ export async function getServerResources(identifier: string): Promise<Pterodacty
     memoryLimitBytes: Number(resources.memory_limit_bytes || 0),
     diskBytes: Number(resources.disk_bytes || 0),
     diskLimitBytes: Number(resources.disk_limit_bytes || 0),
-    networkRxBytes: Number(resources.network_rx_bytes || resources.network?.rx_bytes || 0),
-    networkTxBytes: Number(resources.network_tx_bytes || resources.network?.tx_bytes || 0),
+    networkRxBytes: Number(resources.network_rx_bytes || network.rx_bytes || 0),
+    networkTxBytes: Number(resources.network_tx_bytes || network.tx_bytes || 0),
   };
 }
 
