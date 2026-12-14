@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  Activity, AlertTriangle, Check, CircleDollarSign, Cloud, Cpu, Database,
-  FileText, HardDrive, LifeBuoy, LockKeyhole, Plus, RefreshCw, Server,
-  ShieldCheck, Ticket, Users, X, Zap,
+  Activity, AlertTriangle, Check, CircleDollarSign, Cloud,
+  FileText, LifeBuoy, LockKeyhole, Plus, Server,
+  ShieldCheck, Ticket, Users, X,
 } from "lucide-react";
 import { initialInstances, nodes, tickets } from "./data";
 import {
@@ -68,11 +68,6 @@ export default function AdminPanel({ currentUser, accounts, onAccountsChanged, o
     ? requestedTab
     : visibleTabs[0]?.id ?? "overview";
   const permissions = getEffectivePermissions(currentUser);
-
-  function refreshAccounts() {
-    const updated = loadAccounts();
-    onAccountsChanged(updated);
-  }
 
   function submitAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
