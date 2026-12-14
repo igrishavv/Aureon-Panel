@@ -1,4 +1,4 @@
-name: Aureone Panel CI
+name: Aureon Cloud CI
 
 on:
   push:
